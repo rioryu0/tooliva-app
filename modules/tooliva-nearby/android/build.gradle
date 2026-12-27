@@ -1,0 +1,19 @@
+version = "1.0.0"
+apply plugin: 'com.android.library'
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'expo.modules.toolivanearby'
+
+android {
+    namespace "expo.modules.toolivanearby"
+    defaultConfig {
+        versionCode 1
+        versionName "1.0.0"
+    }
+}
+
+dependencies {
+    // Google Nearby Connections: phone-to-phone transfer, no internet needed.
+    implementation "com.google.android.gms:play-services-nearby:19.3.0"
+    implementation "androidx.documentfile:documentfile:1.0.1"
+}

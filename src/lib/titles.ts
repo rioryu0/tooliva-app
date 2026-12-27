@@ -1,0 +1,48 @@
+import { supabase } from './supabase';
+import type { Provider, Title } from './types';
+
+const FIELDS = 'id,name,kind,poster_url,backdrop_url,synopsis,genre,release_year,release_date,rating,vote_count,seasons,created_at';
+
+/** Titles that are published and not in the trash. Same rules as the website. */
+function published() {
+  return supabase.from('titles').select(FIELDS).is('deleted_at', null).eq('status', 'published');
+}
+
+export async function fetchPopular(limit = 20): Promise<Title[]> {
+  const { data, error } = await published().order('vote_count', { ascending: false, nullsFirst: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Title[];
+}
+
+export async function fetchNewest(limit = 8): Promise<Title[]> {
+  const { data, error } = await published().order('created_at', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Title[];
+}
+
+export async function searchTitles(term: string, limit = 30): Promise<Title[]> {
+  // Remove characters that have a meaning in PostgREST filters.
+  const safe = term.replace(/[%,()_\\]/g, ' ').trim();
+  if (!safe) return [];
+  const { data, error } = await published().ilike('name', `%${safe}%`).order('vote_count', { ascending: false, nullsFirst: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Title[];
+}
+
+export async function fetchTitle(id: string): Promise<Title | null> {
+  const { data, error } = await supabase.from('titles').select(FIELDS).eq('id', id).is('deleted_at', null).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as Title) ?? null;
+}
+
+/** Services a title can be watched on. Only ticked services with working links appear, as on the website. */
+export async function fetchProviders(titleId: string): Promise<Provider[]> {
+  const { data, error } = await supabase
+    .from('title_providers')
+    .select('provider_id, ticked, link_status, providers(name)')
+    .eq('title_id', titleId)
+    .eq('ticked', true)
+    .eq('link_status', 'ok');
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r: any) => ({ provider_id: r.provider_id, name: r.providers?.name ?? 'Service' }));
+}
