@@ -22,3 +22,42 @@ export async function signInWithGoogle(): Promise<void> {
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
 }
+
+/** Email and password sign-in. */
+export async function signInWithEmail(email: string, password: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(error.message);
+}
+
+/** New account. Supabase emails a six-digit code, which is checked on the next screen. */
+export async function createAccount(email: string, password: string): Promise<void> {
+  if (password.length < 8) throw new Error('Use at least 8 characters for the password.');
+  const { error } = await supabase.auth.signUp({ email, password });
+  if (error) throw new Error(error.message);
+}
+
+/** Checks the six-digit code. "signup" confirms a new account; "recovery" lets the user set a new password. */
+export async function verifyCode(email: string, token: string, mode: 'signup' | 'recovery'): Promise<void> {
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: mode === 'recovery' ? 'recovery' : 'signup' });
+  if (error) throw new Error(error.message);
+}
+
+/** Sends a new code for the same screen. */
+export async function resendCode(email: string, mode: 'signup' | 'recovery'): Promise<void> {
+  if (mode === 'recovery') return sendResetCode(email);
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) throw new Error(error.message);
+}
+
+/** Emails a password reset code. */
+export async function sendResetCode(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  if (error) throw new Error(error.message);
+}
+
+/** Sets the new password after the reset code has been checked. */
+export async function setNewPassword(password: string): Promise<void> {
+  if (password.length < 8) throw new Error('Use at least 8 characters for the password.');
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+}

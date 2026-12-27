@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Skeleton } from '../../components/Skeleton';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Rail } from '../../components/Rail';
@@ -23,7 +24,11 @@ export default function Collections() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}>
         <Text style={styles.title}>Collections</Text>
-        {rows === null && <Text style={styles.muted}>Loading…</Text>}
+        {rows === null && (
+          <View style={{ padding: 16, gap: 14 }}>
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={92} />)}
+          </View>
+        )}
         {rows?.map((r, i) => (
           <View key={r.key}>
             <Rail label={r.label} titles={r.titles} />

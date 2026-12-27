@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Skeleton } from '../../components/Skeleton';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Rail } from '../../components/Rail';
@@ -38,7 +39,18 @@ export default function Home() {
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.title}>Home</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {rows === null && <Text style={styles.muted}>Loading…</Text>}
+        {rows === null && (
+          <View style={{ padding: 16, gap: 18 }}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={{ gap: 8 }}>
+                <Skeleton width="40%" height={16} />
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  {[0, 1, 2].map((j) => <Skeleton key={j} width="30%" height={150} />)}
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
         {rows?.map((r, i) => (
           <View key={r.key}>
             <Rail label={r.label} titles={r.titles} />

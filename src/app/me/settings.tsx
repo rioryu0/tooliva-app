@@ -9,6 +9,8 @@ import { signOut } from '../../lib/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
 import { requestNotifications } from '../../lib/notify';
+import { HAPTICS_KEY } from '../../lib/haptics';
+import { writeList } from '../../lib/store';
 
 const NOTIFY_KEY = 'tooliva.notifications';
 
@@ -16,10 +18,13 @@ export default function Settings() {
   const [notify, setNotify] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
   const [receiveDir, setReceiveDirState] = useState<string | null>(null);
+  const [haptics, setHaptics] = useState(true);
+  const [cleared, setCleared] = useState(false);
 
   useEffect(() => {
     getReceiveDir().then(setReceiveDirState);
     AsyncStorage.getItem(NOTIFY_KEY).then((v) => v !== null && setNotify(v === 'on'));
+    AsyncStorage.getItem(HAPTICS_KEY).then((v) => setHaptics(v !== 'off'));
     supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
   }, []);
 
@@ -27,6 +32,16 @@ export default function Settings() {
     setNotify(v);
     AsyncStorage.setItem(NOTIFY_KEY, v ? 'on' : 'off');
     if (v) await requestNotifications().catch(() => false);
+  }
+
+  async function toggleHaptics(v: boolean) {
+    setHaptics(v);
+    AsyncStorage.setItem(HAPTICS_KEY, v ? 'on' : 'off');
+  }
+
+  async function clearHistory() {
+    await writeList('history', []);
+    setCleared(true);
   }
 
   async function chooseFolder() {
@@ -44,6 +59,17 @@ export default function Settings() {
           <Text style={styles.rowText}>Notifications</Text>
           <Switch value={notify} onValueChange={toggleNotify} />
         </View>
+        <View style={styles.row}>
+          <Text style={styles.rowText}>Vibrate on taps</Text>
+          <Switch value={haptics} onValueChange={toggleHaptics} />
+        </View>
+      </View>
+
+      <Text style={styles.section}>History</Text>
+      <View style={styles.card}>
+        <Pressable style={styles.row} onPress={clearHistory} accessibilityRole="button">
+          <Text style={[styles.rowText, { color: colors.danger }]}>{cleared ? 'Watch history cleared' : 'Clear watch history'}</Text>
+        </Pressable>
       </View>
 
       <Text style={styles.section}>Videos you receive</Text>

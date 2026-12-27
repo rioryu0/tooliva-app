@@ -20,7 +20,6 @@
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundColor": "#0d0f14"
       },
-      "edgeToEdgeEnabled": true,
       "permissions": [
         "READ_MEDIA_VIDEO",
         "READ_EXTERNAL_STORAGE",
@@ -56,7 +55,13 @@
         }
       ],
       "expo-notifications",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Tooliva uses the camera to scan QR codes that open a title or the app download page."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false

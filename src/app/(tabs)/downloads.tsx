@@ -1,10 +1,11 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as MediaLibrary from 'expo-media-library';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { Grid } from '../../components/Grid';
-import { askVideoPermission, checkVideoPermission, listLocalVideos, withSize } from '../../lib/local';
+import { askVideoPermission, checkVideoPermission, listFolderVideos, listLocalVideos, withSize } from '../../lib/local';
 import { AdBanner } from '../../components/AdBanner';
 import { fetchPopular } from '../../lib/titles';
 import { SORTS, formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
@@ -22,16 +23,19 @@ export default function Downloads() {
   // Reads the list only if access is already on. Otherwise the explanation card asks first.
   const load = useCallback(async () => {
     const perm = await checkVideoPermission();
-    if (perm === 'denied') { setDenied(true); setVideos([]); return; }
+    const folder = await listFolderVideos();
+    if (perm === 'denied') { setDenied(true); setVideos(folder); return; }
     setDenied(false);
-    setVideos(await listLocalVideos());
+    const media = await listLocalVideos();
+    const seen = new Set(media.map((v) => v.filename + '|' + v.creationTime));
+    setVideos([...media, ...folder.filter((v) => !seen.has(v.filename + '|' + v.creationTime))]);
   }, []);
 
   useFocusEffect(useCallback(() => { load().catch(() => setVideos([])); }, [load]));
 
   async function allowAccess() {
     const perm = await askVideoPermission();
-    if (perm === 'granted') { setDenied(false); setVideos(await listLocalVideos()); }
+    if (perm === 'granted') { setDenied(false); await load(); }
     else Alert.alert('Videos', 'Turn on video access for Tooliva in your phone settings to see your videos here.');
   }
   useEffect(() => { fetchPopular(12).then(setForYou).catch(() => {}); }, []);
@@ -102,7 +106,7 @@ export default function Downloads() {
       )}
 
       {videos === null && <Text style={styles.muted}>Loading…</Text>}
-      {videos && !denied && shown.length === 0 && <Text style={styles.muted}>{q ? 'No videos match.' : 'No videos on this phone yet.'}</Text>}
+      {videos && !denied && shown.length === 0 && (q ? <Text style={styles.muted}>No videos match.</Text> : <EmptyState title="No videos on this phone yet" text="Videos you save or receive show up here. Move files into your Tooliva folder to see them." />)}
 
       <FlatList
         data={shown}

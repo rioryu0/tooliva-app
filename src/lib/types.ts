@@ -14,7 +14,7 @@ export type Title = {
   seasons: number | null;
   created_at: string;
 };
-export type Provider = { provider_id: number; name: string };
+export type Provider = { provider_id: number; name: string; hasDownload: boolean; fileSize: string | null; resolution: string | null };
 export type Collection = {
   id: number;
   kind: 'popular' | 'top_rated' | 'new_year' | 'new_month' | 'keyword';

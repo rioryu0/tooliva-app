@@ -3,7 +3,6 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { LegalLines } from '../../components/LegalLines';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
 import { readList } from '../../lib/store';
@@ -34,6 +33,11 @@ export default function Me() {
     { label: 'My Likes', to: '/me/my-likes', count: counts.myLikes },
     { label: 'Watch History', to: '/me/watch-history' },
     { label: 'Messages', to: '/me/messages' },
+    { label: 'Request a title', to: '/me/request-title' },
+    { label: 'Feedback', to: '/me/feedback' },
+    { label: 'Transfer', to: '/share' },
+    { label: 'Submit a title', to: '/me/submit-title' },
+    { label: 'Announcements', to: '/me/announcements' },
     { label: 'Settings', to: '/me/settings' },
   ];
 
@@ -71,7 +75,6 @@ export default function Me() {
           )}
         </View>
 
-        <LegalLines />
       </ScrollView>
     </SafeAreaView>
   );

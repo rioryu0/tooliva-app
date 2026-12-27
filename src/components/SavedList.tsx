@@ -1,3 +1,4 @@
+import { EmptyState } from './EmptyState';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'react-native';
 import { router } from 'expo-router';
@@ -8,7 +9,7 @@ import { colors } from '../lib/theme';
 export function SavedList({ listKey, empty }: { listKey: ListKey; empty: string }) {
   const items = useSavedList(listKey);
   if (items === null) return <Text style={styles.muted}>Loading…</Text>;
-  if (items.length === 0) return <Text style={styles.muted}>{empty}</Text>;
+  if (items.length === 0) return <EmptyState title="Nothing here yet" text={empty} />;
   return (
     <FlatList
       data={items}
@@ -24,8 +25,8 @@ export function SavedList({ listKey, empty }: { listKey: ListKey; empty: string 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10 },
-  img: { width: 56, height: 84, borderRadius: 6, backgroundColor: colors.card },
-  name: { color: colors.text, fontSize: 16, flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, marginHorizontal: 16, marginVertical: 6, padding: 10, borderRadius: 18, backgroundColor: colors.card },
+  img: { width: 56, height: 84, borderRadius: 10, backgroundColor: colors.bg },
+  name: { color: colors.text, fontSize: 16, fontWeight: '700', flex: 1 },
   muted: { color: colors.muted, margin: 16 },
 });

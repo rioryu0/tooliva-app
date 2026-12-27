@@ -39,10 +39,16 @@ export async function fetchTitle(id: string): Promise<Title | null> {
 export async function fetchProviders(titleId: string): Promise<Provider[]> {
   const { data, error } = await supabase
     .from('title_providers')
-    .select('provider_id, ticked, link_status, providers(name)')
+    .select('provider_id, ticked, link_status, download_url, file_size, resolution, providers(name)')
     .eq('title_id', titleId)
     .eq('ticked', true)
     .eq('link_status', 'ok');
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) => ({ provider_id: r.provider_id, name: r.providers?.name ?? 'Service' }));
+  return (data ?? []).map((r: any) => ({
+    provider_id: r.provider_id,
+    name: r.providers?.name ?? 'Service',
+    hasDownload: Boolean(r.download_url),
+    fileSize: r.file_size ?? null,
+    resolution: r.resolution ?? null,
+  }));
 }

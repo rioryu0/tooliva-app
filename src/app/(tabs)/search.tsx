@@ -55,6 +55,11 @@ export default function Search() {
           autoCorrect={false}
           accessibilityLabel="Search films and series"
         />
+        {q.length > 0 && (
+          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} style={styles.clear}>
+            <Text style={styles.clearText}>✕</Text>
+          </Pressable>
+        )}
       </View>
       {typing ? (
         <FlatList
@@ -83,9 +88,11 @@ export default function Search() {
 }
 
 const styles = StyleSheet.create({
+  clear: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginLeft: 6, backgroundColor: colors.card },
+  clearText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   safe: { flex: 1, backgroundColor: colors.bg },
-  bar: { padding: 16 },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 46, fontSize: 16 },
+  bar: { padding: 16, flexDirection: 'row', alignItems: 'center' },
+  input: { flex: 1, backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 46, fontSize: 16 },
   label: { color: colors.text, fontSize: 18, fontWeight: '700', marginLeft: 16, marginBottom: 12 },
   muted: { color: colors.muted, marginHorizontal: 16 },
 });
