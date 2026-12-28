@@ -35,7 +35,7 @@ export async function registerForPush(): Promise<void> {
 }
 
 /** Opens the link that came with a notification: app pages stay in the app, web links open in the in-app browser. */
-function openNotificationLink(link: unknown): void {
+export function openNotificationLink(link: unknown): void {
   if (typeof link !== 'string' || !link.trim()) return;
   const target = link.trim();
   if (/^https?:\/\//i.test(target)) {

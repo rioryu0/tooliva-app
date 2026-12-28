@@ -14,6 +14,7 @@ import { FirstLaunch } from '../components/FirstLaunch';
 import { MiniPlayer } from '../components/MiniPlayer';
 import { startAds } from '../lib/ads';
 import { listenForTaps, registerForPush } from '../lib/push';
+import { listenForLiveNotices } from '../lib/liveNotices';
 
 function Shell() {
   const insets = useSafeAreaInsets();
@@ -45,7 +46,12 @@ export default function RootLayout() {
   // Registers the phone for push notifications after the first-launch screen.
   useEffect(() => {
     registerForPush().catch(() => {});
-    return listenForTaps();
+    const stopTaps = listenForTaps();
+    const stopLive = listenForLiveNotices();
+    return () => {
+      stopTaps();
+      stopLive();
+    };
   }, []);
 
   useEffect(() => {
