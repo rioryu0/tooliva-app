@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, FlatList } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../../components/Text';
 
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, encodeMeta, isVideoName } from '../../lib/share';
 import { colors } from '../../lib/theme';
+import { SITE_URL } from '../../lib/config';
+import { openExternal } from '../../lib/open';
 import { advertiseName, takeScannedPairCode } from '../../lib/pair';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenHeader, ui } from '../../components/ScreenHeader';
@@ -89,42 +92,82 @@ export default function Send() {
   }
 
   return (
-    <View style={ui.page}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <Stack.Screen options={{ title: 'Connect Device', headerShown: false }} />
       <ScreenHeader title="Connect Device" />
-      <View style={{ paddingHorizontal: 16, gap: 16 }}>
-        <View style={[ui.card, { padding: 16, gap: 6 }]}>
-          <Text style={ui.label}>Sending</Text>
-          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }} numberOfLines={2}>{name}</Text>
-          <Text style={ui.muted}>{percent !== null ? `${percent}% sent` : status}</Text>
+      <ScrollView contentContainerStyle={styles.body}>
+        <View style={styles.card}>
+          <Text style={styles.label}>Sending</Text>
+          <Text style={styles.fileName} numberOfLines={2}>{name}</Text>
+          <Text style={styles.muted}>{percent !== null ? `${percent}% sent` : status}</Text>
         </View>
 
-        <Pressable onPress={scanReceiver} accessibilityRole="button" style={ui.primaryWrap}>
-          <View style={[ui.primary, { flexDirection: 'row', gap: 8 }]}>
-            <MaterialIcons name="qr-code-scanner" size={20} color={colors.onAccent} />
-            <Text style={ui.primaryText}>Scan receiver's QR</Text>
+        <View style={styles.waitCard}>
+          <View style={styles.waitIcon}>
+            <MaterialIcons name="wifi" size={22} color={colors.accent} />
           </View>
+          <Text style={styles.waitTitle}>Waiting for receiver</Text>
+          <Text style={styles.muted}>Both phones need to be on the same Wi-Fi, or the receiver can share its hotspot. Bluetooth is not used.</Text>
+        </View>
+
+        <Pressable onPress={scanReceiver} accessibilityRole="button" style={styles.pillPrimary}>
+          <MaterialIcons name="qr-code-scanner" size={18} color={colors.onAccent} />
+          <Text style={styles.pillPrimaryText}>Scan receiver's QR</Text>
         </Pressable>
-        <Text style={ui.section}>Phones nearby</Text>
-        <FlatList
-          data={peers}
-          keyExtractor={(p) => p.id}
-          contentContainerStyle={{ gap: 10, paddingBottom: 120 }}
-          ListEmptyComponent={<Text style={[ui.muted, { textAlign: 'center', marginTop: 24 }]}>Waiting for receiver. Ask the other person to open Transfer, then tap Receive a video.</Text>}
-          renderItem={({ item }) => (
-            <Pressable onPress={() => choose(item)} accessibilityRole="button" style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 }]}>
-              <Text style={{ color: colors.text, fontSize: 17 }}>{item.name}</Text>
-              <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 15 }}>Send here</Text>
-            </Pressable>
-          )}
-        />
-      </View>
-      <View style={{ position: 'absolute', left: 16, right: 16, bottom: 32 }}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" style={[ui.card, { alignItems: 'center', paddingVertical: 16 }]}>
-          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>Close</Text>
+
+        <Text style={styles.section}>Phones nearby</Text>
+        {peers.length === 0 && (
+          <Text style={[styles.muted, { textAlign: 'center', marginTop: 8 }]}>Ask the other person to open Transfer, then tap Receive.</Text>
+        )}
+        {peers.map((p) => (
+          <Pressable key={p.id} onPress={() => choose(p)} accessibilityRole="button" style={styles.peer}>
+            <Text style={styles.peerName}>{p.name}</Text>
+            <Text style={styles.peerAction}>Send here</Text>
+          </Pressable>
+        ))}
+
+        <View style={styles.note}>
+          <MaterialIcons name="system-update" size={18} color={colors.muted} />
+          <Text style={styles.noteText}>Receiver doesn't have Tooliva? Get the app from the website.</Text>
+        </View>
+        <Pressable onPress={() => openExternal(`${SITE_URL}/downloads`)} accessibilityRole="button" style={styles.pillGhost}>
+          <MaterialIcons name="qr-code-2" size={18} color={colors.text} />
+          <Text style={styles.pillGhostText}>Share APK via QR code</Text>
         </Pressable>
-      </View>
-    </View>
+        <Pressable onPress={() => openExternal(`${SITE_URL}/downloads`)} accessibilityRole="button" style={styles.pillGhost}>
+          <MaterialIcons name="link" size={18} color={colors.text} />
+          <Text style={styles.pillGhostText}>Share APK via link</Text>
+        </Pressable>
+
+        <Pressable onPress={() => router.back()} accessibilityRole="button" style={styles.close}>
+          <Text style={styles.closeText}>Close</Text>
+        </Pressable>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 14 },
+  card: { borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)', padding: 18, gap: 6 },
+  label: { color: colors.accent, fontSize: 12, fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' },
+  fileName: { color: colors.text, fontSize: 18, fontWeight: '600' },
+  muted: { color: colors.muted, fontSize: 14, lineHeight: 20 },
+  waitCard: { borderRadius: 20, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)', padding: 20, gap: 8, alignItems: 'center' },
+  waitIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHighest, marginBottom: 4 },
+  waitTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  pillPrimary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingVertical: 14, backgroundColor: colors.accent },
+  pillPrimaryText: { color: colors.onAccent, fontSize: 16, fontWeight: '700' },
+  pillGhost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingVertical: 14, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(44,49,58,0.9)' },
+  pillGhostText: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  section: { color: colors.text, fontSize: 18, fontWeight: '600', marginTop: 4 },
+  peer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)', padding: 16 },
+  peerName: { color: colors.text, fontSize: 16 },
+  peerAction: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  note: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  noteText: { color: colors.muted, fontSize: 13, flex: 1 },
+  close: { alignItems: 'center', paddingVertical: 14, marginTop: 4 },
+  closeText: { color: colors.muted, fontSize: 15, fontWeight: '600' },
+});
 

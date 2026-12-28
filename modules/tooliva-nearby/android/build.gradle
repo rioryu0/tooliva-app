@@ -13,7 +13,6 @@ android {
 }
 
 dependencies {
-    // Google Nearby Connections: phone-to-phone transfer, no internet needed.
-    implementation "com.google.android.gms:play-services-nearby:19.3.0"
+    // Wi-Fi only transfer uses Android's built-in network service discovery (NsdManager).
     implementation "androidx.documentfile:documentfile:1.0.1"
 }

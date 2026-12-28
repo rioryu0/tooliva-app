@@ -1,7 +1,8 @@
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { tap } from '../lib/haptics';
+import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
@@ -17,14 +18,15 @@ type Props = {
   navigateToTab: (routeKey: string) => void;
 };
 
-type IconName = keyof typeof MaterialIcons.glyphMap;
+type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const ICONS: Record<string, IconName> = {
-  index: 'home',
-  search: 'search',
-  collections: 'grid-view',
-  downloads: 'download',
-  me: 'person',
+/** Stitch uses outlined icons; the active tab fills in (only Home is filled in the design). */
+const ICONS: Record<string, { on: IconName; off: IconName }> = {
+  index: { on: 'home', off: 'home-outline' },
+  search: { on: 'magnify', off: 'magnify' },
+  collections: { on: 'view-grid', off: 'view-grid-outline' },
+  downloads: { on: 'download', off: 'download-outline' },
+  me: { on: 'account', off: 'account-outline' },
 };
 
 export function GlassTabBar({ state, descriptors, navigateToTab }: Props) {
@@ -50,7 +52,7 @@ export function GlassTabBar({ state, descriptors, navigateToTab }: Props) {
         }}
         style={styles.tab}
       >
-        <MaterialIcons name={ICONS[route.name] ?? 'circle'} size={21} color={focused ? colors.accent : colors.muted} />
+        <MaterialCommunityIcons name={focused ? ICONS[route.name]?.on : ICONS[route.name]?.off ?? 'circle-outline'} size={22} color={focused ? colors.accent : colors.muted} />
         <Text style={[styles.label, focused && styles.labelOn]}>{label}</Text>
       </Pressable>
     );
@@ -81,7 +83,7 @@ export function GlassTabBar({ state, descriptors, navigateToTab }: Props) {
           style={styles.centre}
         >
           <View style={[styles.circle, centreFocused && styles.circleOn]}>
-            <MaterialIcons name="grid-view" size={22} color={centreFocused ? '#06140e' : colors.text} />
+            <MaterialCommunityIcons name={centreFocused ? 'view-grid' : 'view-grid-outline'} size={22} color={centreFocused ? colors.onAccent : colors.text} />
           </View>
           <Text style={[styles.label, centreFocused && styles.labelOn]}>{centreLabel}</Text>
         </Pressable>
@@ -101,20 +103,20 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: {
     flex: 1,
-    height: 64,
-    borderRadius: 32,
+    height: 62,
+    borderRadius: 999,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    backgroundColor: 'rgba(16,18,21,0.6)',
+    borderColor: 'rgba(44,49,58,0.7)',
+    backgroundColor: 'rgba(27,30,35,0.85)',
   },
   pillRow: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  centre: { alignItems: 'center', gap: 2, marginTop: -14 },
+  centre: { alignItems: 'center', gap: 4, marginTop: -16 },
   circle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.card,
@@ -127,6 +129,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   circleOn: { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.5)' },
-  label: { color: colors.muted, fontSize: 11 },
-  labelOn: { color: colors.text, fontWeight: '700' },
+  label: { color: colors.muted, fontSize: 12, fontWeight: '500' },
+  labelOn: { color: colors.accent, fontWeight: '600' },
 });

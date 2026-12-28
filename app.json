@@ -23,13 +23,6 @@
       "permissions": [
         "READ_MEDIA_VIDEO",
         "POST_NOTIFICATIONS",
-        "BLUETOOTH",
-        "BLUETOOTH_ADMIN",
-        "BLUETOOTH_ADVERTISE",
-        "BLUETOOTH_CONNECT",
-        "BLUETOOTH_SCAN",
-        "NEARBY_WIFI_DEVICES",
-        "ACCESS_FINE_LOCATION",
         "ACCESS_WIFI_STATE",
         "CHANGE_WIFI_STATE",
         "ACCESS_NETWORK_STATE"
