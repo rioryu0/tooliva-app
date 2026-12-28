@@ -5,7 +5,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Skeleton } from '../../components/Skeleton';
 import { Rail } from '../../components/Rail';
-import { fetchPopular } from '../../lib/titles';
+import { fetchPopular, fetchUpcoming } from '../../lib/titles';
 import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../../lib/collections';
 import { isConfigured } from '../../lib/config';
 import { colors } from '../../lib/theme';
@@ -21,6 +21,9 @@ export default function Home() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
   const [chip, setChip] = useState('Trending');
+  const [upcoming, setUpcoming] = useState<Title[]>([]);
+
+  useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); }, []);
 
   useEffect(() => {
     if (!isConfigured) { setRows([]); return; }
@@ -125,6 +128,23 @@ export default function Home() {
             ))}
           </View>
         )}
+        {chip === 'Trending' && upcoming.length > 0 && (
+          <View style={{ paddingHorizontal: 16, gap: 10, marginBottom: 8 }}>
+            <Text style={styles.sectionTitle}>Coming Soon</Text>
+            {upcoming.map((t) => (
+              <Pressable key={t.id} style={styles.rankRow} onPress={() => router.push(`/title/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${t.name} coming soon`}>
+                <View style={styles.dateBox}>
+                  <Text style={styles.dateText}>{formatDay(t.release_date)}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.rankName} numberOfLines={1}>{t.name}</Text>
+                  <Text style={styles.rankMeta} numberOfLines={1}>{t.kind === 'tv' ? 'Series' : 'Film'}</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+              </Pressable>
+            ))}
+          </View>
+        )}
         {shown?.map((r, i) => (
           <View key={r.key}>
             <Rail label={r.label} titles={r.titles} />
@@ -137,6 +157,13 @@ export default function Home() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** "Dec 29" from a date such as 2026-12-29. */
+function formatDay(d?: string | null) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
 }
 
 /** Stitch Home featured banner: the first title in "For you", with a Play button. */
@@ -195,6 +222,8 @@ const styles = StyleSheet.create({
   heroPlay: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent, marginTop: 4 },
   heroPlayText: { color: '#06140e', fontWeight: '800', fontSize: 14 },
   sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  dateBox: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh },
+  dateText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   rankNo: { color: colors.accent, fontSize: 26, fontWeight: '800', width: 28, textAlign: 'center' },
   rankPoster: { width: 48, height: 68, borderRadius: 8, backgroundColor: colors.cardLow },

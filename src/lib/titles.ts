@@ -52,3 +52,11 @@ export async function fetchProviders(titleId: string): Promise<Provider[]> {
     resolution: r.resolution ?? null,
   }));
 }
+
+/** Titles whose release date is still ahead, soonest first. Used for the Home "Coming soon" list. */
+export async function fetchUpcoming(limit = 5): Promise<Title[]> {
+  const today = new Date().toISOString().slice(0, 10);
+  const { data, error } = await published().gte('release_date', today).order('release_date', { ascending: true }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Title[];
+}
