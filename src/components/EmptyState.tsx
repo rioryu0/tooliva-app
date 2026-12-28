@@ -1,24 +1,24 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialIcons } from '@expo/vector-icons';
 import { colors } from '../lib/theme';
+import { ui } from './ScreenHeader';
 
-/** Shown when a list has nothing in it yet. Offers a way to start. */
-export function EmptyState({ title, text, action = 'Explore titles' }: { title: string; text: string; action?: string }) {
+/** Stitch empty state: a round icon, a headline, a line of help, and a gradient button that opens Search. */
+export function EmptyState({ title, text, action = 'Explore Discovery' }: { title: string; text: string; action?: string }) {
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.text}>{text}</Text>
-      <Pressable style={styles.btn} onPress={() => router.push('/search' as never)} accessibilityRole="button">
-        <Text style={styles.btnText}>{action}</Text>
+    <View style={{ alignItems: 'center', gap: 12, paddingHorizontal: 32, paddingTop: 64 }}>
+      <View style={{ width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line }}>
+        <MaterialIcons name="inbox" size={34} color={colors.accent} />
+      </View>
+      <Text style={{ color: colors.text, fontSize: 20, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
+      <Text style={[ui.muted, { textAlign: 'center' }]}>{text}</Text>
+      <Pressable onPress={() => router.push('/search' as never)} accessibilityRole="button" style={[ui.primaryWrap, { marginTop: 8 }]}>
+        <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[ui.primary, { paddingHorizontal: 26 }]}>
+          <Text style={ui.primaryText}>{action}</Text>
+        </LinearGradient>
       </Pressable>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 10, padding: 32, marginTop: 40 },
-  title: { color: colors.text, fontSize: 18, fontWeight: '800', textAlign: 'center' },
-  text: { color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  btn: { marginTop: 8, backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 22 },
-  btnText: { color: '#06140e', fontWeight: '700' },
-});

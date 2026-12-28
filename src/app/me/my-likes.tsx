@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router';
 import { View } from 'react-native';
 import { SavedList } from '../../components/SavedList';
-import { colors } from '../../lib/theme';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
+/** Stitch My Likes: header, then the liked titles as rows. */
 export default function MyLikes() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: 'My Likes' }} />
-      <SavedList listKey="myLikes" empty="Titles you like appear here." />
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'My Likes', headerShown: false }} />
+      <ScreenHeader title="My Likes" />
+      <SavedList listKey="myLikes" empty="Titles you like appear here." action="play" />
     </View>
   );
 }

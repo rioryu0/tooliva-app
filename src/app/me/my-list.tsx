@@ -1,12 +1,14 @@
 import { Stack } from 'expo-router';
-import { SavedList } from '../../components/SavedList';
-import { colors } from '../../lib/theme';
 import { View } from 'react-native';
+import { SavedList } from '../../components/SavedList';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
+/** Stitch My List: header, then the saved titles as rows. */
 export default function MyList() {
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Stack.Screen options={{ title: 'My List' }} />
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'My List', headerShown: false }} />
+      <ScreenHeader title="My List" />
       <SavedList listKey="myList" empty="Titles you add to My List appear here." />
     </View>
   );

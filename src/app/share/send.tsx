@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, FlatList } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, encodeMeta, isVideoName } from '../../lib/share';
 import { colors } from '../../lib/theme';
+import { advertiseName, takeScannedPairCode } from '../../lib/pair';
+import { MaterialIcons } from '@expo/vector-icons';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
 type Peer = { id: string; name: string };
 
@@ -14,6 +17,8 @@ export default function Send() {
   const [status, setStatus] = useState('Looking for phones nearby…');
   const [percent, setPercent] = useState<number | null>(null);
   const target = useRef<string | null>(null);
+  const pairCode = useRef<string | null>(null);
+  const [paired, setPaired] = useState(false);
 
   useEffect(() => {
     if (!name || !isVideoName(name)) {
@@ -21,7 +26,15 @@ export default function Send() {
       return;
     }
     const subs = [
-      ToolivaNearby.on('onEndpointFound', (p) => setPeers((list) => (list.some((x) => x.id === p.id) ? list : [...list, p]))),
+      ToolivaNearby.on('onEndpointFound', (p) => {
+        setPeers((list) => (list.some((x) => x.id === p.id) ? list : [...list, p]));
+        // A phone whose QR was scanned connects straight away, without a list.
+        if (pairCode.current && p.name === advertiseName(pairCode.current) && target.current !== p.id) {
+          pairCode.current = null;
+          setPaired(true);
+          choose(p);
+        }
+      }),
       ToolivaNearby.on('onEndpointLost', (p) => setPeers((list) => list.filter((x) => x.id !== p.id))),
       // The sender accepts the connection too, once the receiver has.
       ToolivaNearby.on('onInvite', (p) => {
@@ -57,6 +70,16 @@ export default function Send() {
     };
   }, [name, path, size]);
 
+  // Picks up a code scanned on the scan screen.
+  useFocusEffect(useCallback(() => {
+    const code = takeScannedPairCode();
+    if (code) { pairCode.current = code; setPaired(true); setStatus('Looking for the phone with that code…'); }
+  }, []));
+
+  function scanReceiver() {
+    router.push('/share/scan');
+  }
+
   function choose(p: Peer) {
     target.current = p.id;
     setStatus(`Connecting to ${p.name}…`);
@@ -64,38 +87,42 @@ export default function Send() {
   }
 
   return (
-    <View style={styles.wrap}>
-      <Stack.Screen options={{ title: 'Send a video' }} />
-      <Text style={styles.file} numberOfLines={2}>{name}</Text>
-      <Text style={styles.status}>{status}</Text>
-      {percent !== null && <Text style={styles.status}>{percent}%</Text>}
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Connect Device', headerShown: false }} />
+      <ScreenHeader title="Connect Device" />
+      <View style={{ paddingHorizontal: 16, gap: 16 }}>
+        <View style={[ui.card, { padding: 16, gap: 6 }]}>
+          <Text style={ui.label}>Sending</Text>
+          <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }} numberOfLines={2}>{name}</Text>
+          <Text style={ui.muted}>{percent !== null ? `${percent}% sent` : status}</Text>
+        </View>
 
-      <FlatList
-        data={peers}
-        keyExtractor={(p) => p.id}
-        ListEmptyComponent={<Text style={styles.muted}>Ask the other person to open Downloads, then tap Receive.</Text>}
-        renderItem={({ item }) => (
-          <Pressable style={styles.peer} onPress={() => choose(item)} accessibilityRole="button">
-            <Text style={styles.peerName}>{item.name}</Text>
-            <Text style={styles.peerAction}>Send here</Text>
-          </Pressable>
-        )}
-      />
-      <Pressable style={styles.done} onPress={() => router.back()} accessibilityRole="button">
-        <Text style={styles.doneText}>Close</Text>
-      </Pressable>
+        <Pressable onPress={scanReceiver} accessibilityRole="button" style={ui.primaryWrap}>
+          <View style={[ui.primary, { flexDirection: 'row', gap: 8 }]}>
+            <MaterialIcons name="qr-code-scanner" size={20} color={colors.onAccent} />
+            <Text style={ui.primaryText}>Scan receiver's QR</Text>
+          </View>
+        </Pressable>
+        <Text style={ui.section}>Phones nearby</Text>
+        <FlatList
+          data={peers}
+          keyExtractor={(p) => p.id}
+          contentContainerStyle={{ gap: 10, paddingBottom: 120 }}
+          ListEmptyComponent={<Text style={[ui.muted, { textAlign: 'center', marginTop: 24 }]}>Waiting for receiver. Ask the other person to open Transfer, then tap Receive a video.</Text>}
+          renderItem={({ item }) => (
+            <Pressable onPress={() => choose(item)} accessibilityRole="button" style={[ui.card, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16 }]}>
+              <Text style={{ color: colors.text, fontSize: 17 }}>{item.name}</Text>
+              <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 15 }}>Send here</Text>
+            </Pressable>
+          )}
+        />
+      </View>
+      <View style={{ position: 'absolute', left: 16, right: 16, bottom: 32 }}>
+        <Pressable onPress={() => router.back()} accessibilityRole="button" style={[ui.card, { alignItems: 'center', paddingVertical: 16 }]}>
+          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 17 }}>Close</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg, padding: 16, gap: 12 },
-  file: { color: colors.text, fontSize: 18, fontWeight: '700' },
-  status: { color: colors.muted, fontSize: 14 },
-  muted: { color: colors.muted, textAlign: 'center', marginTop: 24 },
-  peer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: colors.card, borderRadius: 12, padding: 16, marginTop: 8 },
-  peerName: { color: colors.text, fontSize: 16 },
-  peerAction: { color: colors.accent, fontWeight: '700' },
-  done: { backgroundColor: colors.card, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  doneText: { color: colors.text, fontWeight: '600' },
-});

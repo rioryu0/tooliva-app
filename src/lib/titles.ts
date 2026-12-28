@@ -30,7 +30,7 @@ export async function searchTitles(term: string, limit = 30): Promise<Title[]> {
 }
 
 export async function fetchTitle(id: string): Promise<Title | null> {
-  const { data, error } = await supabase.from('titles').select(FIELDS).eq('id', id).is('deleted_at', null).maybeSingle();
+  const { data, error } = await supabase.from('titles').select(`${FIELDS},cast_members,trailer_key`).eq('id', id).is('deleted_at', null).maybeSingle();
   if (error) throw new Error(error.message);
   return (data as Title) ?? null;
 }

@@ -1,44 +1,53 @@
 import { EmptyState } from '../../components/EmptyState';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import * as MediaLibrary from 'expo-media-library';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MaterialIcons } from '@expo/vector-icons';
+import { getFreeDiskStorageAsync, getTotalDiskCapacityAsync } from 'expo-file-system/legacy';
 import { router, useFocusEffect } from 'expo-router';
 import { Grid } from '../../components/Grid';
-import { askVideoPermission, checkVideoPermission, listFolderVideos, listLocalVideos, withSize } from '../../lib/local';
+import { listFolderVideos, withSize } from '../../lib/local';
+import { getReceiveDir, folderName, pickReceiveDir } from '../../lib/received';
 import { AdBanner } from '../../components/AdBanner';
 import { fetchPopular } from '../../lib/titles';
 import { SORTS, formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
 import { colors } from '../../lib/theme';
 import type { Title } from '../../lib/types';
 
-/** Only videos stored on the phone are listed here. Website download links never appear in this list. */
+const GB = 1024 * 1024 * 1024;
+
+/** Stitch Downloads. Lists every video in the one download folder the user picked, and nothing else. */
 export default function Downloads() {
+  const [folder, setFolder] = useState<string | null>(null);
   const [videos, setVideos] = useState<LocalVideo[] | null>(null);
-  const [denied, setDenied] = useState(false);
+  const [space, setSpace] = useState<{ free: number; total: number } | null>(null);
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortKey>('newest');
   const [forYou, setForYou] = useState<Title[]>([]);
 
-  // Reads the list only if access is already on. Otherwise the explanation card asks first.
   const load = useCallback(async () => {
-    const perm = await checkVideoPermission();
-    const folder = await listFolderVideos();
-    if (perm === 'denied') { setDenied(true); setVideos(folder); return; }
-    setDenied(false);
-    const media = await listLocalVideos();
-    const seen = new Set(media.map((v) => v.filename + '|' + v.creationTime));
-    setVideos([...media, ...folder.filter((v) => !seen.has(v.filename + '|' + v.creationTime))]);
+    const dir = await getReceiveDir();
+    setFolder(dir);
+    if (!dir) { setVideos([]); return; }
+    setVideos(await listFolderVideos());
   }, []);
 
   useFocusEffect(useCallback(() => { load().catch(() => setVideos([])); }, [load]));
 
-  async function allowAccess() {
-    const perm = await askVideoPermission();
-    if (perm === 'granted') { setDenied(false); await load(); }
-    else Alert.alert('Videos', 'Turn on video access for Tooliva in your phone settings to see your videos here.');
+  useEffect(() => {
+    Promise.all([getFreeDiskStorageAsync(), getTotalDiskCapacityAsync()])
+      .then(([free, total]) => setSpace({ free, total }))
+      .catch(() => setSpace(null));
+  }, []);
+
+  async function chooseFolder() {
+    const uri = await pickReceiveDir();
+    if (uri) await load();
   }
-  useEffect(() => { fetchPopular(12).then(setForYou).catch(() => {}); }, []);
+
+  const loadForYou = useCallback(() => { fetchPopular(9).then(setForYou).catch(() => {}); }, []);
+  useEffect(() => { loadForYou(); }, [loadForYou]);
 
   // Sizes are looked up only when a size sort is picked, so the list opens quickly.
   useEffect(() => {
@@ -64,69 +73,103 @@ export default function Downloads() {
     router.push({ pathname: '/player', params: { uri: v.uri, name: v.filename } });
   }
 
-  // Sending needs a real file path, so the asset's local file is looked up first.
-  async function send(v: LocalVideo) {
-    const info = await MediaLibrary.getAssetInfoAsync(v.id).catch(() => null);
-    const path = info?.localUri ?? v.uri;
-    router.push({ pathname: '/share/send', params: { path, name: v.filename, size: v.size != null ? String(v.size) : '' } });
+  function send(v: LocalVideo) {
+    router.push({ pathname: '/share/send', params: { path: v.uri, name: v.filename, size: v.size != null ? String(v.size) : '' } });
   }
+
+  const usedPct = space ? Math.min(100, Math.max(0, ((space.total - space.free) / space.total) * 100)) : 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.head}>
         <Text style={styles.title}>Downloads</Text>
-        <Pressable style={styles.recv} onPress={() => router.push('/share/receive')} accessibilityRole="button">
-          <Text style={styles.recvText}>Receive</Text>
+        <Pressable style={styles.transfer} onPress={() => router.push('/share')} accessibilityRole="button" accessibilityLabel="Transfer">
+          <MaterialIcons name="swap-horiz" size={16} color={colors.accent} />
+          <Text style={styles.transferText}>Transfer</Text>
         </Pressable>
       </View>
-      <TextInput
-        style={styles.search}
-        value={q}
-        onChangeText={setQ}
-        placeholder="Search videos"
-        placeholderTextColor={colors.muted}
-        accessibilityLabel="Search your videos"
-        autoCorrect={false}
-      />
-      <View style={styles.sorts}>
-        {SORTS.map((s) => (
-          <Pressable key={s.key} onPress={() => setSort(s.key)} style={[styles.chip, sort === s.key && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: sort === s.key }}>
-            <Text style={[styles.chipText, sort === s.key && styles.chipTextOn]}>{s.label}</Text>
-          </Pressable>
-        ))}
+
+      <View style={styles.searchPill}>
+        <MaterialIcons name="search" size={18} color={colors.muted} />
+        <TextInput
+          style={styles.search}
+          value={q}
+          onChangeText={setQ}
+          placeholder="Search videos"
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Search your videos"
+          autoCorrect={false}
+        />
       </View>
 
-      {denied && (
+      {/* Phone storage, read from the device. */}
+      <View style={styles.storage}>
+        <View style={styles.countRow}>
+          <Text style={styles.countLabel}>{folder ? `download · ${folderName(folder)}` : 'download · no folder chosen'}</Text>
+          <Text style={styles.mono}>{space ? `${((space.free) / GB).toFixed(1)} GB available` : '…'}</Text>
+        </View>
+        <View style={styles.bar}>
+          <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.barFill, { width: `${usedPct}%` }]} />
+        </View>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sorts}>
+        {SORTS.map((s) => {
+          const on = sort === s.key;
+          return (
+            <Pressable key={s.key} onPress={() => setSort(s.key)} style={[styles.chip, on && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{s.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {folder === null && videos !== null && (
         <View style={styles.box}>
-          <Text style={styles.muted}>To show the videos saved on your phone, Tooliva needs permission to read video files. It only reads the list. It never uploads or copies them.</Text>
-          <Pressable style={styles.btn} onPress={() => allowAccess()}>
-            <Text style={styles.btnText}>Allow access</Text>
+          <Text style={styles.muted}>Pick the download folder. Tooliva lists every video inside it. It only reads the list and never uploads or copies the files.</Text>
+          <Pressable style={styles.btn} onPress={chooseFolder} accessibilityRole="button">
+            <Text style={styles.btnText}>Choose download folder</Text>
           </Pressable>
         </View>
       )}
 
       {videos === null && <Text style={styles.muted}>Loading…</Text>}
-      {videos && !denied && shown.length === 0 && (q ? <Text style={styles.muted}>No videos match.</Text> : <EmptyState title="No videos on this phone yet" text="Videos you save or receive show up here. Move files into your Tooliva folder to see them." />)}
+      {videos && folder && shown.length === 0 && (q ? <Text style={styles.muted}>No videos match.</Text> : <EmptyState title="No videos in this folder" text="Videos in your download folder show up here." />)}
 
       <FlatList
         data={shown}
         keyExtractor={(v) => v.id}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
         renderItem={({ item }) => (
-          <Pressable style={styles.row} onPress={() => play(item)} accessibilityRole="button" accessibilityLabel={`Play ${item.filename}`}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name} numberOfLines={1}>{item.filename}</Text>
-              <Text style={styles.meta}>{[formatSize(item.size)].filter(Boolean).join(' · ')}</Text>
+          <View style={styles.row}>
+            <View style={styles.thumb}>
+              <MaterialIcons name="movie" size={22} color={colors.muted} />
             </View>
-            <Pressable style={styles.sendBtn} onPress={() => send(item)} accessibilityRole="button" accessibilityLabel={`Send ${item.filename}`}>
-              <Text style={styles.sendText}>Send</Text>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text style={styles.name} numberOfLines={1}>{item.filename}</Text>
+              <Text style={styles.meta}>{formatSize(item.size) || 'Video'}</Text>
+            </View>
+            <Pressable style={styles.sendBtn} onPress={() => send(item)} accessibilityRole="button" accessibilityLabel={`Send ${item.filename}`} hitSlop={6}>
+              <MaterialIcons name="send" size={16} color={colors.accent} />
             </Pressable>
-            <View style={styles.play}><Text style={styles.playText}>Play</Text></View>
-          </Pressable>
+            <Pressable onPress={() => play(item)} accessibilityRole="button" accessibilityLabel={`Play ${item.filename}`} style={styles.playWrap}>
+              <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.play}>
+                <MaterialIcons name="play-arrow" size={16} color={colors.onAccent} />
+                <Text style={styles.playText}>Play</Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
         )}
         ListFooterComponent={
-          <View style={{ paddingBottom: 40 }}>
+          <View style={{ paddingTop: 20, paddingBottom: 120, gap: 12 }}>
             <AdBanner />
-            <Text style={styles.label}>For you</Text>
+            <View style={styles.rowBetween}>
+              <Text style={styles.subhead}>For you</Text>
+              <Pressable onPress={loadForYou} style={styles.refresh} accessibilityRole="button">
+                <MaterialIcons name="refresh" size={15} color={colors.accent} />
+                <Text style={styles.refreshText}>Refresh new content</Text>
+              </Pressable>
+            </View>
             <Grid titles={forYou} />
           </View>
         }
@@ -138,25 +181,48 @@ export default function Downloads() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800' },
-  recv: { backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  recvText: { color: colors.accent, fontWeight: '700' },
-  sendBtn: { borderWidth: 1, borderColor: colors.accent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
-  sendText: { color: colors.accent, fontWeight: '700' },
-  search: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 44, fontSize: 15, marginHorizontal: 16 },
-  sorts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 16 },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.muted, fontSize: 12 },
-  chipTextOn: { color: '#06140e', fontWeight: '700' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  name: { color: colors.text, fontSize: 15 },
-  meta: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  play: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
-  playText: { color: '#06140e', fontWeight: '700' },
+  title: { color: colors.text, fontSize: 28, fontWeight: '600', letterSpacing: -0.25 },
+  transfer: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+    backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(46,229,157,0.5)',
+  },
+  transferText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
+  searchPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, height: 44, borderRadius: 22, paddingHorizontal: 14,
+    marginHorizontal: 16, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line,
+  },
+  search: { flex: 1, color: colors.text, fontSize: 14, padding: 0 },
+  storage: { marginHorizontal: 16, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)', gap: 10 },
+  countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  countLabel: { color: colors.muted, fontSize: 12 },
+  mono: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'] },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.cardHighest, overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 3 },
+  sorts: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)' },
+  chipOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
+  chipText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  chipTextOn: { color: colors.onAccent, fontWeight: '700' },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 18,
+    backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)',
+  },
+  thumb: { width: 56, height: 80, borderRadius: 8, backgroundColor: colors.cardHigh, alignItems: 'center', justifyContent: 'center' },
+  name: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  meta: { color: colors.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
+  sendBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(46,229,157,0.5)' },
+  playWrap: { borderRadius: 999, overflow: 'hidden' },
+  play: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8 },
+  playText: { color: colors.onAccent, fontWeight: '700', fontSize: 13 },
+  subhead: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  refresh: {
+    flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
+    backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line,
+  },
+  refreshText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   muted: { color: colors.muted, marginHorizontal: 16, marginVertical: 8 },
   box: { margin: 16, padding: 16, backgroundColor: colors.card, borderRadius: 12, gap: 12 },
   btn: { alignSelf: 'flex-start', backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  btnText: { color: '#06140e', fontWeight: '700' },
-  label: { color: colors.text, fontSize: 18, fontWeight: '700', marginLeft: 16, marginTop: 24, marginBottom: 12 },
+  btnText: { color: colors.onAccent, fontWeight: '700' },
 });

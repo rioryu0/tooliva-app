@@ -13,7 +13,10 @@ export type Title = {
   vote_count: number | null;
   seasons: number | null;
   created_at: string;
+  cast_members?: CastMember[] | null;
+  trailer_key?: string | null;
 };
+export type CastMember = { name: string; character: string | null; photo: string | null };
 export type Provider = { provider_id: number; name: string; hasDownload: boolean; fileSize: string | null; resolution: string | null };
 export type Collection = {
   id: number;

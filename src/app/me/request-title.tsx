@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { sendRequest } from '../../lib/requests';
 import { colors } from '../../lib/theme';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
+/** Stitch Request a title: title, year, type, optional email and notes. */
 export default function RequestTitle() {
   const [name, setName] = useState('');
   const [year, setYear] = useState('');
@@ -28,48 +31,51 @@ export default function RequestTitle() {
     }
   }
 
-  if (done) {
-    return (
-      <View style={styles.wrap}>
-        <Stack.Screen options={{ title: 'Request a title' }} />
-        <Text style={styles.thanks}>Thanks! We will look for it and add it if we can.</Text>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={{ padding: 20, gap: 12 }}>
-      <Stack.Screen options={{ title: 'Request a title' }} />
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Title name" placeholderTextColor={colors.muted} />
-      <TextInput style={styles.input} value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} placeholder="Year (optional)" placeholderTextColor={colors.muted} keyboardType="number-pad" />
-      <View style={styles.chips}>
-        {(['movie', 'tv'] as const).map((k) => (
-          <Pressable key={k} onPress={() => setKind(k)} style={[styles.chip, kind === k && styles.chipOn]} accessibilityRole="button">
-            <Text style={[styles.chipText, kind === k && styles.chipTextOn]}>{k === 'movie' ? 'Film' : 'Series'}</Text>
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Request a title', headerShown: false }} />
+      <ScreenHeader title="Request a title" />
+      {done ? (
+        <View style={{ padding: 24, marginTop: 40 }}>
+          <Text style={{ color: colors.text, fontSize: 18, textAlign: 'center' }}>Thanks! We will look for it and add it if we can.</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={ui.content}>
+          <Text style={ui.muted}>Can't find a film or series? Tell us and we'll look for it.</Text>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Title</Text>
+            <TextInput style={ui.input} value={name} onChangeText={setName} placeholder="Enter film or series name" placeholderTextColor={colors.muted} />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Release year (optional)</Text>
+            <TextInput style={ui.input} value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} placeholder="e.g. 2025" placeholderTextColor={colors.muted} keyboardType="number-pad" />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Type</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['movie', 'tv'] as const).map((k) => (
+                <Pressable key={k} onPress={() => setKind(k)} style={[ui.chip, kind === k && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: kind === k }}>
+                  <Text style={[ui.chipText, kind === k && ui.chipTextOn]}>{k === 'movie' ? 'Film' : 'Series'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Your email (optional, to tell you when it's added)</Text>
+            <TextInput style={ui.input} value={email} onChangeText={setEmail} placeholder="you@domain.com" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Notes (optional)</Text>
+            <TextInput style={[ui.input, { height: 110, paddingTop: 12, textAlignVertical: 'top' }]} value={notes} onChangeText={(t) => setNotes(t.slice(0, 1000))} placeholder="Director, language, or streaming region..." placeholderTextColor={colors.muted} multiline />
+          </View>
+          <Pressable onPress={onSend} disabled={busy} accessibilityRole="button" style={[ui.primaryWrap, busy && { opacity: 0.6 }]}>
+            <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ui.primary}>
+              <Text style={ui.primaryText}>{busy ? 'Sending…' : 'Send request'}</Text>
+            </LinearGradient>
           </Pressable>
-        ))}
-      </View>
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Your email (optional)" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" />
-      <TextInput style={[styles.input, styles.multi]} value={notes} onChangeText={(t) => setNotes(t.slice(0, 1000))} placeholder="Notes (optional)" placeholderTextColor={colors.muted} multiline />
-      <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} onPress={onSend} disabled={busy} accessibilityRole="button">
-        <Text style={styles.btnText}>{busy ? 'Sending…' : 'Send request'}</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </ScrollView>
+          {error ? <Text style={ui.error}>{error}</Text> : null}
+        </ScrollView>
+      )}
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 48, fontSize: 16 },
-  multi: { height: 110, paddingTop: 12, textAlignVertical: 'top' },
-  chips: { flexDirection: 'row', gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: '600' },
-  chipTextOn: { color: '#06140e' },
-  btn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  btnText: { color: '#06140e', fontWeight: '700', fontSize: 16 },
-  thanks: { color: colors.text, fontSize: 18, textAlign: 'center', padding: 24, marginTop: 60 },
-  error: { color: colors.danger, textAlign: 'center' },
-});

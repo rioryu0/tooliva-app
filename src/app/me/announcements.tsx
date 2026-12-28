@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
 /** The site-wide announcement set on the website. Shows nothing when it is blank. */
 export default function Announcements() {
@@ -18,24 +19,19 @@ export default function Announcements() {
   }, []);
 
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <Stack.Screen options={{ title: 'Announcements' }} />
-      {text === null && <Text style={styles.muted}>Loading…</Text>}
-      {text === '' && <Text style={styles.muted}>No announcements right now.</Text>}
-      {text ? (
-        <View style={styles.card}>
-          <Text style={styles.tag}>New</Text>
-          <Text style={styles.body}>{text}</Text>
-        </View>
-      ) : null}
-    </ScrollView>
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Announcements', headerShown: false }} />
+      <ScreenHeader title="Announcements" />
+      <ScrollView contentContainerStyle={ui.content}>
+        {text === null && <Text style={ui.muted}>Loading…</Text>}
+        {text === '' && <Text style={ui.muted}>No announcements right now.</Text>}
+        {text ? (
+          <View style={[ui.card, { padding: 16, gap: 8, borderColor: 'rgba(46,229,157,0.4)' }]}>
+            <Text style={{ color: colors.accent, fontWeight: '700', fontSize: 12, letterSpacing: 1, textTransform: 'uppercase' }}>New</Text>
+            <Text style={{ color: colors.text, fontSize: 15, lineHeight: 22 }}>{text}</Text>
+          </View>
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg },
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 16, gap: 8 },
-  tag: { color: colors.accent, fontWeight: '800', fontSize: 12 },
-  body: { color: colors.text, fontSize: 15, lineHeight: 22 },
-  muted: { color: colors.muted },
-});

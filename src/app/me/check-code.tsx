@@ -1,16 +1,19 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState, type ElementRef } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { resendCode, verifyCode } from '../../lib/auth';
 import { colors } from '../../lib/theme';
+import { AuthCard, authStyles as s } from '../../components/AuthCard';
 
-/** Six-digit code from the email. Used for new accounts and for password resets. */
+/** Stitch code screen: six digit boxes. Used for new accounts (Email, Password, Code) and password resets (Email, Code, Password). */
 export default function CheckCode() {
   const { email = '', mode = 'signup' } = useLocalSearchParams<{ email: string; mode: 'signup' | 'recovery' }>();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const input = useRef<ElementRef<typeof TextInput>>(null);
 
   async function onVerify() {
     setBusy(true);
@@ -36,28 +39,56 @@ export default function CheckCode() {
     }
   }
 
+  const digits = Array.from({ length: 6 }, (_, i) => code[i] ?? '');
+  const steps = mode === 'recovery' ? ['Email', 'Code', 'Password'] : ['Email', 'Password', 'Code'];
+  const current = mode === 'recovery' ? 1 : 2;
+
   return (
-    <View style={styles.wrap}>
-      <Stack.Screen options={{ title: 'Check your email' }} />
-      <Text style={styles.text}>Enter the six-digit code we sent to {email}.</Text>
-      <TextInput style={styles.input} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} placeholder="123456" placeholderTextColor={colors.muted} keyboardType="number-pad" maxLength={6} />
-      <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} onPress={onVerify} disabled={busy || code.length !== 6} accessibilityRole="button">
-        <Text style={styles.btnText}>{busy ? 'Checking…' : 'Verify code'}</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {note ? <Text style={styles.note}>{note}</Text> : null}
-      <Pressable onPress={onResend} accessibilityRole="button"><Text style={styles.link}>Send a new code</Text></Pressable>
-    </View>
+    <>
+      <Stack.Screen options={{ title: 'Check your email', headerShown: false }} />
+      <AuthCard
+        steps={steps}
+        current={current}
+        headline="Check your email"
+        body={`Enter the six-digit code sent to ${email}.`}
+        onBack={() => router.back()}
+      >
+        <Pressable onPress={() => input.current?.focus()} accessibilityRole="button" accessibilityLabel="Enter the six-digit code" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {digits.map((d, i) => (
+            <View
+              key={i}
+              style={{
+                width: 44, height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+                backgroundColor: colors.cardLow, borderWidth: 1,
+                borderColor: i === code.length ? colors.accent : 'rgba(44,49,58,0.8)',
+              }}
+            >
+              <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] }}>{d}</Text>
+            </View>
+          ))}
+          <TextInput
+            ref={input}
+            value={code}
+            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
+            keyboardType="number-pad"
+            maxLength={6}
+            autoFocus
+            style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }}
+            accessibilityLabel="Six-digit code"
+          />
+        </Pressable>
+
+        <Pressable onPress={onVerify} disabled={busy || code.length !== 6} accessibilityRole="button" style={[s.primaryWrap, code.length !== 6 && { opacity: 0.5 }]}>
+          <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.primary}>
+            <Text style={s.primaryText}>{busy ? 'Checking…' : 'Verify code'}</Text>
+          </LinearGradient>
+        </Pressable>
+        <Pressable onPress={onResend} accessibilityRole="button">
+          <Text style={s.link}>Send a new code</Text>
+        </Pressable>
+        {note ? <Text style={s.note}>{note}</Text> : null}
+        {error ? <Text style={s.error}>{error}</Text> : null}
+      </AuthCard>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg, padding: 24, gap: 14, justifyContent: 'center' },
-  text: { color: colors.text, fontSize: 16, textAlign: 'center' },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 52, fontSize: 22, textAlign: 'center', letterSpacing: 6 },
-  btn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  btnText: { color: '#06140e', fontWeight: '700', fontSize: 16 },
-  link: { color: colors.accent, textAlign: 'center', fontSize: 15 },
-  note: { color: colors.muted, textAlign: 'center' },
-  error: { color: colors.danger, textAlign: 'center' },
-});

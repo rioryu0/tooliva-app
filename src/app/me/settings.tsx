@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { MaterialIcons } from '@expo/vector-icons';
 import { LegalLines } from '../../components/LegalLines';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 import { SITE_URL } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import { supabase } from '../../lib/supabase';
@@ -11,9 +13,11 @@ import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
 import { requestNotifications } from '../../lib/notify';
 import { HAPTICS_KEY } from '../../lib/haptics';
 import { writeList } from '../../lib/store';
+import { openExternal } from '../../lib/open';
 
 const NOTIFY_KEY = 'tooliva.notifications';
 
+/** Stitch Settings: header, sections of rows with switches and links, legal lines at the bottom. */
 export default function Settings() {
   const [notify, setNotify] = useState(true);
   const [signedIn, setSignedIn] = useState(false);
@@ -49,71 +53,77 @@ export default function Settings() {
     if (uri) setReceiveDirState(uri);
   }
 
+  const switchColors = { trackColor: { false: colors.cardHighest, true: colors.accent }, thumbColor: colors.text };
+
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={{ paddingBottom: 40 }}>
-      <Stack.Screen options={{ title: 'Settings' }} />
-
-      <Text style={styles.section}>Your app</Text>
-      <View style={styles.card}>
-        <View style={styles.row}>
-          <Text style={styles.rowText}>Notifications</Text>
-          <Switch value={notify} onValueChange={toggleNotify} />
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Settings', headerShown: false }} />
+      <ScreenHeader title="Settings" />
+      <ScrollView contentContainerStyle={ui.content}>
+        <View style={{ gap: 10 }}>
+          <Text style={ui.label}>Your app</Text>
+          <View style={ui.card}>
+            <View style={ui.row}>
+              <Text style={ui.rowText}>Notifications</Text>
+              <Switch value={notify} onValueChange={toggleNotify} {...switchColors} />
+            </View>
+            <View style={[ui.row, { borderBottomWidth: 0 }]}>
+              <Text style={ui.rowText}>Vibrate on taps</Text>
+              <Switch value={haptics} onValueChange={toggleHaptics} {...switchColors} />
+            </View>
+          </View>
         </View>
-        <View style={styles.row}>
-          <Text style={styles.rowText}>Vibrate on taps</Text>
-          <Switch value={haptics} onValueChange={toggleHaptics} />
+
+        <View style={{ gap: 10 }}>
+          <Text style={ui.label}>History</Text>
+          <View style={ui.card}>
+            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={clearHistory} accessibilityRole="button">
+              <Text style={[ui.rowText, { color: colors.danger }]}>{cleared ? 'Watch history cleared' : 'Clear watch history'}</Text>
+            </Pressable>
+          </View>
         </View>
-      </View>
 
-      <Text style={styles.section}>History</Text>
-      <View style={styles.card}>
-        <Pressable style={styles.row} onPress={clearHistory} accessibilityRole="button">
-          <Text style={[styles.rowText, { color: colors.danger }]}>{cleared ? 'Watch history cleared' : 'Clear watch history'}</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.section}>Videos you receive</Text>
-      <View style={styles.card}>
-        <Pressable style={styles.row} onPress={chooseFolder} accessibilityRole="button">
-          <Text style={styles.rowText}>Save to</Text>
-          <Text style={styles.count}>{receiveDir ? folderName(receiveDir) : 'Choose a folder'} ›</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.section}>About</Text>
-      <View style={styles.card}>
-        <Link label="Privacy policy" url={`${SITE_URL}/privacy`} />
-        <Link label="Terms" url={`${SITE_URL}/terms`} />
-        <Link label="Copyright" url={`${SITE_URL}/dmca`} />
-        <Link label="Contact" url={`${SITE_URL}/contact`} />
-      </View>
-      <LegalLines />
-
-      {signedIn && (
-        <View style={styles.card}>
-          <Pressable style={styles.row} onPress={() => signOut().then(() => setSignedIn(false))} accessibilityRole="button">
-            <Text style={[styles.rowText, { color: colors.danger }]}>Log out</Text>
-          </Pressable>
+        <View style={{ gap: 10 }}>
+          <Text style={ui.label}>Videos you receive</Text>
+          <View style={ui.card}>
+            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={chooseFolder} accessibilityRole="button">
+              <Text style={ui.rowText}>Save to</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={ui.rowMuted}>{receiveDir ? folderName(receiveDir) : 'Choose a folder'}</Text>
+                <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+              </View>
+            </Pressable>
+          </View>
         </View>
-      )}
-    </ScrollView>
+
+        <View style={{ gap: 10 }}>
+          <Text style={ui.label}>About</Text>
+          <View style={ui.card}>
+            <Link label="Privacy policy" url={`${SITE_URL}/privacy`} />
+            <Link label="Terms" url={`${SITE_URL}/terms`} />
+            <Link label="Copyright" url={`${SITE_URL}/dmca`} />
+            <Link label="Contact" url={`${SITE_URL}/contact`} last />
+          </View>
+          <LegalLines />
+        </View>
+
+        {signedIn && (
+          <View style={ui.card}>
+            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={() => signOut().then(() => setSignedIn(false))} accessibilityRole="button">
+              <Text style={[ui.rowText, { color: colors.danger }]}>Log out</Text>
+            </Pressable>
+          </View>
+        )}
+      </ScrollView>
+    </View>
   );
 }
 
-function Link({ label, url }: { label: string; url: string }) {
+function Link({ label, url, last }: { label: string; url: string; last?: boolean }) {
   return (
-    <Pressable style={styles.row} onPress={() => Linking.openURL(url)} accessibilityRole="link">
-      <Text style={styles.rowText}>{label}</Text>
-      <Text style={styles.count}>›</Text>
+    <Pressable style={[ui.row, last && { borderBottomWidth: 0 }]} onPress={() => openExternal(url)} accessibilityRole="link">
+      <Text style={ui.rowText}>{label}</Text>
+      <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg },
-  section: { color: colors.muted, marginHorizontal: 16, marginTop: 20, marginBottom: 8, fontSize: 13 },
-  card: { backgroundColor: colors.card, borderRadius: 14, marginHorizontal: 16, overflow: 'hidden' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  rowText: { color: colors.text, fontSize: 16 },
-  count: { color: colors.muted, fontSize: 16 },
-});

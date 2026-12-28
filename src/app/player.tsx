@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { StatusBar } from 'expo-status-bar';
 import * as ScreenOrientation from 'expo-screen-orientation';
+import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { setMini } from '../lib/miniplayer';
+import { colors } from '../lib/theme';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
-/** Plays a video file that is already on the phone. Nothing is downloaded or streamed. Opens in landscape. */
+/** Stitch landscape player. Plays a file already on the phone. Nothing is downloaded or streamed. */
 export default function Player() {
   const { uri, name, t } = useLocalSearchParams<{ uri: string; name?: string; t?: string }>();
   const player = useVideoPlayer(uri ?? null, (p) => {
@@ -21,6 +24,14 @@ export default function Player() {
   const [fill, setFill] = useState(false);
   const [locked, setLocked] = useState(false);
   const [landscape, setLandscape] = useState(true);
+  const [showControls, setShowControls] = useState(true);
+  const [sheet, setSheet] = useState(false);
+  const [now, setNow] = useState({ time: 0, duration: 0, playing: false });
+  const [audioId, setAudioId] = useState<string | null>(null);
+  const [subId, setSubId] = useState<string | null>(null);
+  const [trackInfo, setTrackInfo] = useState({ audio: [] as { id: string; label: string }[], subs: [] as { id: string; label: string }[] });
+  const [trackW, setTrackW] = useState(1);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Opens in landscape, and gives the rotation back when the player closes.
   useEffect(() => {
@@ -30,16 +41,73 @@ export default function Player() {
     };
   }, []);
 
+  // Keeps the time, length and play state on screen up to date.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow({ time: player.currentTime, duration: player.duration, playing: player.playing });
+    }, 250);
+    return () => clearInterval(id);
+  }, [player]);
+
+  // Reads the audio and subtitle tracks the file has. Files without them show an empty list.
+  useEffect(() => {
+    const audio = (player.availableAudioTracks ?? []).map((a, i) => ({ id: a.id ?? `a${i}`, label: a.label || a.language || `Audio ${i + 1}` }));
+    const subs = (player.availableSubtitleTracks ?? []).map((s, i) => ({ id: s.id ?? `s${i}`, label: s.label || s.language || `Subtitle ${i + 1}` }));
+    setTrackInfo({ audio, subs });
+  }, [player]);
+
+  // Hides the controls after a short pause while the video plays.
+  useEffect(() => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    if (showControls && now.playing && !sheet) {
+      hideTimer.current = setTimeout(() => setShowControls(false), 3500);
+    }
+    return () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
+  }, [showControls, now.playing, sheet]);
+
   function cycleSpeed() {
-    const next = (speedIndex + 1) % SPEEDS.length;
-    setSpeedIndex(next);
-    player.playbackRate = SPEEDS[next];
+    setSpeedIndex((i) => {
+      const next = (i + 1) % SPEEDS.length;
+      player.playbackRate = SPEEDS[next];
+      return next;
+    });
+  }
+
+  function pickSpeed(i: number) {
+    setSpeedIndex(i);
+    player.playbackRate = SPEEDS[i];
   }
 
   function toggleRotate() {
     const next = !landscape;
     setLandscape(next);
     ScreenOrientation.lockAsync(next ? ScreenOrientation.OrientationLock.LANDSCAPE : ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+  }
+
+  function togglePlay() {
+    if (player.playing) player.pause();
+    else player.play();
+  }
+
+  function seekTo(fraction: number) {
+    if (!now.duration) return;
+    player.currentTime = Math.max(0, Math.min(now.duration, fraction * now.duration));
+  }
+
+  function pickAudio(id: string) {
+    setAudioId(id);
+    const track = player.availableAudioTracks?.find((a, i) => (a.id ?? `a${i}`) === id);
+    if (track) player.audioTrack = track;
+  }
+
+  function pickSub(id: string | null) {
+    setSubId(id);
+    if (id === null) {
+      player.subtitleTrack = null;
+      return;
+    }
+    const track = player.availableSubtitleTracks?.find((s, i) => (s.id ?? `s${i}`) === id);
+    if (track) player.subtitleTrack = track;
   }
 
   // Docks the video at the bottom so it keeps playing while the user browses.
@@ -50,51 +118,197 @@ export default function Player() {
 
   if (locked) {
     return (
-      <View style={styles.wrap}>
+      <Pressable style={styles.wrap} onPress={() => setLocked(false)} accessibilityRole="button" accessibilityLabel="Unlock controls">
         <StatusBar hidden />
         <VideoView player={player} style={styles.video} contentFit={fill ? 'cover' : 'contain'} />
-        <Pressable style={styles.lockBtn} onPress={() => setLocked(false)} accessibilityRole="button" accessibilityLabel="Unlock controls">
-          <Text style={styles.btnText}>Tap to unlock</Text>
-        </Pressable>
-      </View>
+        <View style={styles.lockPill}>
+          <MaterialIcons name="lock" size={16} color={colors.text} />
+          <Text style={styles.lockText}>Tap to unlock</Text>
+        </View>
+      </Pressable>
     );
   }
 
+  const progress = now.duration > 0 ? now.time / now.duration : 0;
+
   return (
     <View style={styles.wrap}>
-      <StatusBar style="light" />
-      <VideoView player={player} style={styles.video} nativeControls allowsPictureInPicture contentFit={fill ? 'cover' : 'contain'} />
-      <View style={styles.close} onTouchEnd={() => router.back()} accessibilityRole="button" accessibilityLabel="Close player" />
-      <View style={styles.topRight}>
-        <Pressable style={styles.chip} onPress={minimise} accessibilityRole="button" accessibilityLabel="Minimise and keep playing">
-          <Text style={styles.btnText}>Minimise</Text>
+      <StatusBar style="light" hidden={!showControls} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowControls((s) => !s)} accessibilityLabel="Show or hide controls">
+        <VideoView player={player} style={styles.video} contentFit={fill ? 'cover' : 'contain'} />
+      </Pressable>
+
+      {showControls && (
+        <>
+          <LinearGradient colors={['rgba(16,18,21,0.85)', 'rgba(16,18,21,0)']} style={styles.topShade} pointerEvents="none" />
+          <LinearGradient colors={['rgba(16,18,21,0)', 'rgba(16,18,21,0.9)']} style={styles.bottomShade} pointerEvents="none" />
+
+          {/* Top bar: back, file name, minimise and settings. */}
+          <View style={styles.top}>
+            <Pressable style={styles.iconBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close player">
+              <MaterialIcons name="chevron-left" size={24} color={colors.text} />
+            </Pressable>
+            <Text style={styles.fileName} numberOfLines={1}>{name ?? 'Video'}</Text>
+            <Pressable style={styles.iconBtn} onPress={minimise} accessibilityRole="button" accessibilityLabel="Minimise and keep playing">
+              <MaterialIcons name="picture-in-picture-alt" size={20} color={colors.text} />
+            </Pressable>
+            <Pressable style={styles.iconBtn} onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Audio and subtitles">
+              <MaterialIcons name="settings" size={20} color={colors.text} />
+            </Pressable>
+          </View>
+
+          {/* Centre: replay 10, play or pause, forward 10. */}
+          <View style={styles.centre} pointerEvents="box-none">
+            <Pressable style={styles.bigIcon} onPress={() => player.seekBy(-10)} accessibilityRole="button" accessibilityLabel="Back 10 seconds">
+              <MaterialIcons name="replay-10" size={34} color={colors.text} />
+            </Pressable>
+            <Pressable style={styles.playBtn} onPress={togglePlay} accessibilityRole="button" accessibilityLabel={now.playing ? 'Pause' : 'Play'}>
+              <MaterialIcons name={now.playing ? 'pause' : 'play-arrow'} size={40} color={colors.onAccent} />
+            </Pressable>
+            <Pressable style={styles.bigIcon} onPress={() => player.seekBy(10)} accessibilityRole="button" accessibilityLabel="Forward 10 seconds">
+              <MaterialIcons name="forward-10" size={34} color={colors.text} />
+            </Pressable>
+          </View>
+
+          {/* Bottom: time, tap-to-seek bar, and the control row. */}
+          <View style={styles.bottom}>
+            <View style={styles.timeRow}>
+              <Text style={styles.time}>{fmt(now.time)}</Text>
+              <Text style={styles.time}>{fmt(now.duration)}</Text>
+            </View>
+            <Pressable
+              style={styles.track}
+              onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
+              onPress={(e) => seekTo(Math.max(0, Math.min(1, e.nativeEvent.locationX / Math.max(1, trackW))))}
+              accessibilityRole="adjustable"
+              accessibilityLabel="Seek"
+            >
+              <View style={[styles.fill, { width: `${Math.round(progress * 100)}%` }]} />
+            </Pressable>
+            <View style={styles.controls}>
+              <Pressable style={styles.chip} onPress={() => setLocked(true)} accessibilityRole="button" accessibilityLabel="Lock controls">
+                <MaterialIcons name="lock-open" size={16} color={colors.text} />
+                <Text style={styles.chipText}>Tap to Lock</Text>
+              </Pressable>
+              <Pressable style={styles.chip} onPress={() => setFill((f) => !f)} accessibilityRole="button" accessibilityLabel="Fit or fill the picture">
+                <MaterialIcons name="crop-free" size={16} color={colors.text} />
+                <Text style={styles.chipText}>{fill ? 'Fill' : 'Fit'}</Text>
+              </Pressable>
+              <Pressable style={styles.chip} onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Language">
+                <MaterialIcons name="subtitles" size={16} color={colors.text} />
+                <Text style={styles.chipText}>Language</Text>
+              </Pressable>
+              <Pressable style={styles.chip} onPress={cycleSpeed} accessibilityRole="button" accessibilityLabel="Change playback speed">
+                <MaterialIcons name="speed" size={16} color={colors.text} />
+                <Text style={styles.chipText}>{SPEEDS[speedIndex]}x</Text>
+              </Pressable>
+              <Pressable style={styles.chip} onPress={toggleRotate} accessibilityRole="button" accessibilityLabel="Rotate">
+                <MaterialIcons name="screen-rotation" size={16} color={colors.text} />
+                <Text style={styles.chipText}>Rotate</Text>
+              </Pressable>
+            </View>
+          </View>
+        </>
+      )}
+
+      {/* Stitch Audio & Subtitles sheet. */}
+      {sheet && (
+        <Pressable style={styles.scrim} onPress={() => setSheet(false)} accessibilityLabel="Close settings">
+          <Pressable style={styles.sheet} onPress={() => {}}>
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>Audio & Subtitles</Text>
+              <Pressable onPress={() => setSheet(false)} accessibilityRole="button" accessibilityLabel="Close">
+                <MaterialIcons name="close" size={22} color={colors.muted} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ gap: 18, paddingBottom: 8 }}>
+              <Group label="Audio">
+                {trackInfo.audio.length === 0 && <Text style={styles.empty}>This file has one audio track.</Text>}
+                {trackInfo.audio.map((a) => (
+                  <Option key={a.id} label={a.label} on={(audioId ?? trackInfo.audio[0]?.id) === a.id} onPress={() => pickAudio(a.id)} />
+                ))}
+              </Group>
+              <Group label="Subtitles">
+                <Option label="Off" on={subId === null} onPress={() => pickSub(null)} />
+                {trackInfo.subs.map((s) => (
+                  <Option key={s.id} label={s.label} on={subId === s.id} onPress={() => pickSub(s.id)} />
+                ))}
+              </Group>
+              <Group label="Speed">
+                <View style={styles.speedRow}>
+                  {SPEEDS.map((s, i) => (
+                    <Pressable key={s} onPress={() => pickSpeed(i)} style={[styles.speedChip, i === speedIndex && styles.speedOn]} accessibilityRole="button">
+                      <Text style={[styles.speedText, i === speedIndex && styles.speedTextOn]}>{s}x</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Group>
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </View>
-      <View style={styles.topLeft}>
-        <Pressable style={styles.chip} onPress={cycleSpeed} accessibilityRole="button" accessibilityLabel="Change playback speed">
-          <Text style={styles.btnText}>{SPEEDS[speedIndex]}x</Text>
-        </Pressable>
-        <Pressable style={styles.chip} onPress={() => setFill((f) => !f)} accessibilityRole="button" accessibilityLabel="Fit or fill the picture">
-          <Text style={styles.btnText}>{fill ? 'Fill' : 'Fit'}</Text>
-        </Pressable>
-        <Pressable style={styles.chip} onPress={toggleRotate} accessibilityRole="button" accessibilityLabel="Rotate">
-          <Text style={styles.btnText}>Rotate</Text>
-        </Pressable>
-        <Pressable style={styles.chip} onPress={() => setLocked(true)} accessibilityRole="button" accessibilityLabel="Lock controls">
-          <Text style={styles.btnText}>Lock</Text>
-        </Pressable>
-      </View>
+      )}
     </View>
+  );
+}
+
+function fmt(s: number) {
+  if (!Number.isFinite(s) || s < 0) s = 0;
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec.toString().padStart(2, '0')}`;
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={styles.groupLabel}>{label}</Text>
+      {children}
+    </View>
+  );
+}
+
+function Option({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={[styles.option, on && styles.optionOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+      <Text style={[styles.optionText, on && { color: colors.accent, fontWeight: '700' }]}>{label}</Text>
+      {on && <MaterialIcons name="check" size={18} color={colors.accent} />}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: '#000' },
   video: { flex: 1 },
-  close: { position: 'absolute', top: 0, left: 0, width: 56, height: 56, opacity: 0 },
-  topRight: { position: 'absolute', top: 12, right: 12 },
-  topLeft: { position: 'absolute', top: 56, left: 12, gap: 8 },
-  chip: { backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
-  lockBtn: { position: 'absolute', bottom: 24, alignSelf: 'center', backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
-  btnText: { color: '#f2f2f2', fontSize: 12, fontWeight: '600' },
+  topShade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
+  bottomShade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 },
+  top: { position: 'absolute', top: 14, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fileName: { flex: 1, color: colors.text, fontSize: 14, fontWeight: '600' },
+  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(16,18,21,0.6)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  centre: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 36 },
+  bigIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(16,18,21,0.5)' },
+  playBtn: { width: 74, height: 74, borderRadius: 37, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accent },
+  bottom: { position: 'absolute', bottom: 12, left: 20, right: 20, gap: 8 },
+  timeRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  time: { color: colors.text, fontSize: 12, fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' },
+  fill: { height: 6, backgroundColor: colors.accent },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(34,38,44,0.85)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)' },
+  chipText: { color: colors.text, fontSize: 12, fontWeight: '600' },
+  lockPill: { position: 'absolute', bottom: 24, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(16,18,21,0.7)', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  lockText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'flex-end' },
+  sheet: { width: 340, maxHeight: '92%', backgroundColor: colors.cardHigh, borderRadius: 22, padding: 18, gap: 14, borderWidth: 1, borderColor: colors.line, marginRight: 24 },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sheetTitle: { color: colors.text, fontSize: 17, fontWeight: '600' },
+  groupLabel: { color: colors.muted, fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 11, borderRadius: 12, backgroundColor: colors.cardLow },
+  optionOn: { borderWidth: 1, borderColor: 'rgba(46,229,157,0.5)' },
+  optionText: { color: colors.text, fontSize: 14 },
+  empty: { color: colors.muted, fontSize: 13 },
+  speedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  speedChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.cardLow },
+  speedOn: { backgroundColor: colors.accent },
+  speedText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  speedTextOn: { color: colors.onAccent },
 });

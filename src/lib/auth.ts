@@ -26,7 +26,17 @@ export async function signOut(): Promise<void> {
 /** Email and password sign-in. */
 export async function signInWithEmail(email: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(plainSignInError(error.message));
+}
+
+/** Turns the server's messages into plain words the user can act on. */
+function plainSignInError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes('invalid login')) return 'The email or password is not right. Check both and try again.';
+  if (m.includes('not confirmed')) return 'Your email is not confirmed yet. Create the account again to get a new code, or check your inbox.';
+  if (m.includes('rate') || m.includes('too many')) return 'Too many tries. Wait a few minutes and try again.';
+  if (m.includes('network') || m.includes('fetch')) return 'No connection. Check your internet and try again.';
+  return message;
 }
 
 /** New account. Supabase emails a six-digit code, which is checked on the next screen. */

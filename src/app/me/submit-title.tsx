@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Stack, router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { supabase } from '../../lib/supabase';
 import { colors } from '../../lib/theme';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
 type Service = { id: number; name: string };
 
-/** Sends a title for review. Needs a signed-in account. The title goes live once the team approves it. */
+/** Stitch Submit a title. Needs a signed-in account. The title goes live once the team approves it. */
 export default function SubmitTitle() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [services, setServices] = useState<Service[]>([]);
@@ -17,6 +20,7 @@ export default function SubmitTitle() {
   const [synopsis, setSynopsis] = useState('');
   const [trailer, setTrailer] = useState('');
   const [picked, setPicked] = useState<Record<number, string>>({});
+  const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
@@ -80,87 +84,120 @@ export default function SubmitTitle() {
     }
   }
 
-  if (signedIn === false) {
-    return (
-      <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Submit a title' }} />
-        <Text style={styles.text}>Sign in to submit a title.</Text>
-        <Pressable style={styles.btn} onPress={() => router.push('/me/sign-in')} accessibilityRole="button">
-          <Text style={styles.btnText}>Sign in</Text>
-        </Pressable>
-      </View>
-    );
-  }
-
-  if (done) {
-    return (
-      <View style={styles.center}>
-        <Stack.Screen options={{ title: 'Submit a title' }} />
-        <Text style={styles.text}>Thanks! Your submission is with our team. It goes live once it is approved.</Text>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={{ padding: 20, gap: 12 }}>
-      <Stack.Screen options={{ title: 'Submit a title' }} />
-      <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="Title name" placeholderTextColor={colors.muted} />
-      <View style={styles.chips}>
-        {(['movie', 'tv'] as const).map((k) => (
-          <Pressable key={k} onPress={() => setKind(k)} style={[styles.chip, kind === k && styles.chipOn]} accessibilityRole="button">
-            <Text style={[styles.chipText, kind === k && styles.chipTextOn]}>{k === 'movie' ? 'Film' : 'Series'}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <TextInput style={styles.input} value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} placeholder="Year" placeholderTextColor={colors.muted} keyboardType="number-pad" />
-      <TextInput style={styles.input} value={genre} onChangeText={setGenre} placeholder="Genre, such as Drama" placeholderTextColor={colors.muted} />
-      <TextInput style={[styles.input, styles.multi]} value={synopsis} onChangeText={(t) => setSynopsis(t.slice(0, 1000))} placeholder="Synopsis" placeholderTextColor={colors.muted} multiline />
-      <TextInput style={styles.input} value={trailer} onChangeText={setTrailer} placeholder="YouTube trailer link (optional)" placeholderTextColor={colors.muted} autoCapitalize="none" />
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Submit a title', headerShown: false }} />
+      <ScreenHeader title="Submit a title" />
 
-      <Text style={styles.label}>Where can it be watched?</Text>
-      <View style={styles.chips}>
-        {services.map((s) => (
-          <Pressable key={s.id} onPress={() => toggle(s.id)} style={[styles.chip, s.id in picked && styles.chipOn]} accessibilityRole="button">
-            <Text style={[styles.chipText, s.id in picked && styles.chipTextOn]}>{s.name}</Text>
+      {signedIn === false && (
+        <View style={{ padding: 24, gap: 14, alignItems: 'center', marginTop: 20 }}>
+          <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center' }}>Sign in to submit a title.</Text>
+          <Pressable onPress={() => router.push('/me/sign-in')} accessibilityRole="button" style={ui.primaryWrap}>
+            <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[ui.primary, { paddingHorizontal: 28 }]}>
+              <Text style={ui.primaryText}>Sign in</Text>
+            </LinearGradient>
           </Pressable>
-        ))}
-      </View>
-      {Object.keys(picked).map((id) => {
-        const svc = services.find((s) => s.id === Number(id));
-        return (
-          <TextInput
-            key={id}
-            style={styles.input}
-            value={picked[Number(id)]}
-            onChangeText={(t) => setPicked((p) => ({ ...p, [Number(id)]: t }))}
-            placeholder={`${svc?.name ?? 'Service'} page link (https://)`}
-            placeholderTextColor={colors.muted}
-            autoCapitalize="none"
-          />
-        );
-      })}
+        </View>
+      )}
 
-      <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} onPress={onSubmit} disabled={busy} accessibilityRole="button">
-        <Text style={styles.btnText}>{busy ? 'Sending…' : 'Submit for review'}</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </ScrollView>
+      {done && (
+        <View style={{ padding: 24, marginTop: 40 }}>
+          <Text style={{ color: colors.text, fontSize: 18, textAlign: 'center' }}>Thanks! Your submission is with our team. It goes live once it is approved.</Text>
+        </View>
+      )}
+
+      {signedIn && !done && (
+        <ScrollView contentContainerStyle={ui.content}>
+          <Text style={ui.muted}>Know a film or series that's missing? Add it here. Our team reviews every submission before it goes live.</Text>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Title</Text>
+            <TextInput style={ui.input} value={name} onChangeText={setName} placeholder="e.g. Obsidian Odyssey" placeholderTextColor={colors.muted} />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Type</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {(['movie', 'tv'] as const).map((k) => (
+                <Pressable key={k} onPress={() => setKind(k)} style={[ui.chip, kind === k && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: kind === k }}>
+                  <Text style={[ui.chipText, kind === k && ui.chipTextOn]}>{k === 'movie' ? 'Film' : 'Series'}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Release year</Text>
+            <TextInput style={ui.input} value={year} onChangeText={(t) => setYear(t.replace(/\D/g, '').slice(0, 4))} placeholder="2026" placeholderTextColor={colors.muted} keyboardType="number-pad" />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Genre</Text>
+            <TextInput style={ui.input} value={genre} onChangeText={setGenre} placeholder="Drama" placeholderTextColor={colors.muted} />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Synopsis</Text>
+            <TextInput style={[ui.input, { height: 100, paddingTop: 12, textAlignVertical: 'top' }]} value={synopsis} onChangeText={(t) => setSynopsis(t.slice(0, 1000))} placeholder="Brief plot summary..." placeholderTextColor={colors.muted} multiline />
+          </View>
+          <View style={{ gap: 6 }}>
+            <Text style={ui.label}>Trailer link (optional, YouTube)</Text>
+            <TextInput style={ui.input} value={trailer} onChangeText={setTrailer} placeholder="https://www.youtube.com/watch?v=..." placeholderTextColor={colors.muted} autoCapitalize="none" />
+          </View>
+
+          <View style={{ gap: 10 }}>
+            <Text style={ui.section}>Where can it be watched?</Text>
+            <TextInput style={ui.input} value={query} onChangeText={setQuery} placeholder="Search services, such as Netflix" placeholderTextColor={colors.muted} autoCapitalize="none" />
+            <View style={[ui.card, { maxHeight: 260 }]}>
+              <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled">
+                {services
+                  .filter((sv) => sv.name.toLowerCase().includes(query.trim().toLowerCase()))
+                  .map((sv) => {
+                    const on = sv.id in picked;
+                    return (
+                      <Pressable key={sv.id} onPress={() => toggle(sv.id)} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[ui.row, { borderBottomWidth: StyleSheet.hairlineWidth }]}>
+                        <Text style={[ui.rowText, on && { color: colors.accent, fontWeight: '600' }]}>{sv.name}</Text>
+                        <MaterialIcons name={on ? 'check-box' : 'check-box-outline-blank'} size={22} color={on ? colors.accent : colors.muted} />
+                      </Pressable>
+                    );
+                  })}
+                {services.filter((sv) => sv.name.toLowerCase().includes(query.trim().toLowerCase())).length === 0 && (
+                  <Text style={[ui.muted, { padding: 14 }]}>No service matches that search.</Text>
+                )}
+              </ScrollView>
+            </View>
+            {Object.keys(picked).length > 0 && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {Object.keys(picked).map((id) => {
+                  const svc = services.find((x) => x.id === Number(id));
+                  return (
+                    <Pressable key={id} onPress={() => toggle(Number(id))} accessibilityRole="button" accessibilityLabel={`Remove ${svc?.name ?? 'service'}`} style={[ui.chip, ui.chipOn, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                      <Text style={ui.chipTextOn}>{svc?.name ?? 'Service'}</Text>
+                      <MaterialIcons name="close" size={16} color={colors.onAccent} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+            {Object.keys(picked).map((id) => {
+              const svc = services.find((x) => x.id === Number(id));
+              return (
+                <TextInput
+                  key={id}
+                  style={ui.input}
+                  value={picked[Number(id)]}
+                  onChangeText={(t) => setPicked((p) => ({ ...p, [Number(id)]: t }))}
+                  placeholder={`${svc?.name ?? 'Service'} page link (https://)`}
+                  placeholderTextColor={colors.muted}
+                  autoCapitalize="none"
+                />
+              );
+            })}
+          </View>
+
+          <Pressable onPress={onSubmit} disabled={busy} accessibilityRole="button" style={[ui.primaryWrap, busy && { opacity: 0.6 }]}>
+            <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ui.primary}>
+              <Text style={ui.primaryText}>{busy ? 'Sending…' : 'Submit for review'}</Text>
+            </LinearGradient>
+          </Pressable>
+          {error ? <Text style={ui.error}>{error}</Text> : null}
+        </ScrollView>
+      )}
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, backgroundColor: colors.bg, padding: 24, gap: 14, justifyContent: 'center', alignItems: 'center' },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 48, fontSize: 16 },
-  multi: { height: 110, paddingTop: 12, textAlignVertical: 'top' },
-  label: { color: colors.text, fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: '600' },
-  chipTextOn: { color: '#06140e' },
-  btn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center', paddingHorizontal: 24 },
-  btnText: { color: '#06140e', fontWeight: '700', fontSize: 16 },
-  text: { color: colors.text, fontSize: 16, textAlign: 'center' },
-  error: { color: colors.danger, textAlign: 'center' },
-});

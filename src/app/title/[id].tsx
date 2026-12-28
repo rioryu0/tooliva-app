@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Reanimated from 'react-native-reanimated';
+import { WebView } from 'react-native-webview';
 import { Rail } from '../../components/Rail';
 import { ServiceSheet, type SheetItem } from '../../components/ServiceSheet';
 import { Skeleton } from '../../components/Skeleton';
@@ -11,7 +13,7 @@ import { addToHistory, toggleInList, readList } from '../../lib/store';
 import { DOWNLOAD_NOTE } from '../../lib/legal';
 import { SITE_URL } from '../../lib/config';
 import { colors } from '../../lib/theme';
-import type { Provider, Title } from '../../lib/types';
+import type { CastMember, Provider, Title } from '../../lib/types';
 
 /** A title page. Watch and Download buttons open the website's leaving page, which makes the signed link. */
 export default function TitlePage() {
@@ -23,6 +25,7 @@ export default function TitlePage() {
   const [forYou, setForYou] = useState<Title[]>([]);
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<'watch' | 'download' | null>(null);
+  const [epSheet, setEpSheet] = useState<Episode | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const headerOpacity = scrollY.interpolate({ inputRange: [120, 220], outputRange: [0, 1], extrapolate: 'clamp' });
   const fade = useRef(new Animated.Value(0)).current;
@@ -66,8 +69,23 @@ export default function TitlePage() {
   async function onLike() {
     setLiked(await toggleInList('myLikes', item));
   }
+  // Shares the title's public page on the website. It never shares a video.
+  function onShare() {
+    if (!title) return;
+    Share.share({ message: `${title.name} on Tooliva: ${SITE_URL}/title/${title.id}` }).catch(() => {});
+  }
 
   // The website's leaving page makes the link, which expires after 30 minutes.
+  function episodeItems(ep: Episode): SheetItem[] {
+    const label = `S${ep.season} E${ep.episode}${ep.name ? ` · ${ep.name}` : ''}`;
+    return ep.links.flatMap((l) => {
+      const base = { detail: null, providerId: l.providerId, name: l.name, episodeId: ep.id, episodeLabel: label };
+      const items: SheetItem[] = [{ key: `w-${ep.id}-${l.providerId}`, label: `Watch on ${l.name}`, kind: 'watch', ...base }];
+      if (l.hasDownload) items.push({ key: `d-${ep.id}-${l.providerId}`, label: `Download on ${l.name}`, kind: 'download', ...base });
+      return items;
+    });
+  }
+
   function sheetItems(kind: 'watch' | 'download'): SheetItem[] {
     return providers
       .filter((p) => kind === 'watch' || p.hasDownload)
@@ -75,7 +93,9 @@ export default function TitlePage() {
         key: `${kind}-${p.provider_id}`,
         label: `${kind === 'watch' ? 'Watch on' : 'Download on'} ${p.name}`,
         detail: [p.fileSize, p.resolution].filter(Boolean).join(' · ') || null,
-        url: `${SITE_URL}/watch/${title!.id}?p=${p.provider_id}&k=${kind}`,
+        providerId: p.provider_id,
+        kind,
+        name: p.name,
       }));
   }
 
@@ -98,7 +118,7 @@ export default function TitlePage() {
         <Animated.Text style={[styles.topTitle, { opacity: headerOpacity }]} numberOfLines={1}>{title.name}</Animated.Text>
       </View>
       {title.backdrop_url || title.poster_url ? (
-        <Reanimated.View sharedTransitionTag={`poster-${title.id}`} style={{ width: '100%', height: 200, overflow: 'hidden' }}>
+        <Reanimated.View sharedTransitionTag={`poster-${title.id}`} style={{ width: '100%', height: 224, overflow: 'hidden' }}>
         <Animated.Image
           source={{ uri: title.backdrop_url ?? title.poster_url! }}
           style={[
@@ -114,36 +134,78 @@ export default function TitlePage() {
         </Reanimated.View>
       ) : null}
       <Animated.View style={[styles.body, { opacity: fade }]}>
-        <Text style={styles.name}>{title.name}</Text>
-        <Text style={styles.meta}>{[title.kind === 'tv' ? 'Series' : 'Film', title.release_year, title.rating ? `★ ${title.rating}` : null].filter(Boolean).join(' · ')}</Text>
+        <View style={styles.titleRow}>
+          <Text style={styles.name} numberOfLines={2}>{title.name}</Text>
+          {title.rating ? <Text style={styles.rating}>★ {title.rating}</Text> : null}
+        </View>
+        <Text style={styles.meta}>{[title.release_year, title.kind === 'tv' ? 'Series' : 'Film', title.genre].filter(Boolean).join(' · ')}</Text>
         {title.synopsis ? <Text style={styles.synopsis}>{title.synopsis}</Text> : null}
 
-        <View style={styles.actions}>
-          <Pressable style={styles.pill} onPress={onList} accessibilityRole="button"><Text style={styles.pillText}>{inList ? 'In My List' : 'Add to list'}</Text></Pressable>
-          <Pressable style={styles.pill} onPress={onLike} accessibilityRole="button"><Text style={styles.pillText}>{liked ? 'Liked' : 'Like'}</Text></Pressable>
+        <View style={styles.utility}>
+          <Pressable style={[styles.util, inList && styles.utilOn]} onPress={onList} accessibilityRole="button">
+            <MaterialIcons name="bookmark-added" size={18} color={inList ? colors.accent : colors.accent} />
+            <Text style={styles.utilText}>{inList ? 'In My List' : 'Add to list'}</Text>
+          </Pressable>
+          <Pressable style={[styles.util, liked && styles.utilOn]} onPress={onLike} accessibilityRole="button">
+            <MaterialIcons name="favorite" size={18} color={liked ? colors.accent : colors.text} />
+            <Text style={styles.utilText}>{liked ? 'Liked' : 'Like'}</Text>
+          </Pressable>
+          <Pressable style={styles.util} onPress={onShare} accessibilityRole="button">
+            <MaterialIcons name="ios-share" size={18} color={colors.text} />
+            <Text style={styles.utilText}>Share</Text>
+          </Pressable>
         </View>
 
         {providers.length > 0 && (
           <View style={styles.serviceBlock}>
             <Pressable style={styles.serviceBtn} onPress={() => setSheet('watch')} accessibilityRole="button">
+              <MaterialIcons name="play-arrow" size={20} color={colors.onAccent} />
               <Text style={styles.serviceText}>Watch now</Text>
             </Pressable>
             {providers.some((p) => p.hasDownload) && (
               <Pressable style={styles.serviceBtnAlt} onPress={() => setSheet('download')} accessibilityRole="button">
+                <MaterialIcons name="download" size={18} color={colors.text} />
                 <Text style={styles.serviceTextAlt}>Download</Text>
               </Pressable>
             )}
           </View>
         )}
         <ServiceSheet
+          visible={epSheet !== null}
+          heading={epSheet ? `Episode ${epSheet.episode}${epSheet.name ? ` · ${epSheet.name}` : ''}` : ''}
+          items={epSheet ? episodeItems(epSheet) : []}
+          onClose={() => setEpSheet(null)}
+          onPick={(it) => router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, e: it.episodeId ?? '', title: title!.name, provider: it.name, ep: it.episodeLabel ?? '' } })}
+        />
+        <ServiceSheet
           visible={sheet !== null}
           heading={sheet === 'download' ? 'Download from' : 'Watch from'}
           items={sheet ? sheetItems(sheet) : []}
           onClose={() => setSheet(null)}
+          onPick={(it) => router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, title: title!.name, provider: it.name } })}
         />
+        {title.kind === 'tv' && <Episodes titleId={title.id} onOpen={setEpSheet} />}
         {providers.length > 0 && <Text style={styles.note}>{DOWNLOAD_NOTE}</Text>}
         {providers.length === 0 && <Text style={styles.muted}>No service is listed for this title yet.</Text>}
-        {title.kind === 'tv' && <Episodes titleId={title.id} />}
+        {title.trailer_key ? (
+          <View style={{ gap: 10 }}>
+            <Text style={styles.sectionLabel}>Trailer</Text>
+            <View style={{ height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.cardLow }}>
+              <WebView
+                originWhitelist={['*']}
+                source={{
+                  baseUrl: SITE_URL,
+                  html: `<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" style="border:0" src="https://www.youtube.com/embed/${title.trailer_key.replace(/[^A-Za-z0-9_-]/g, '')}?playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></body></html>`,
+                }}
+                allowsFullscreenVideo
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+                style={{ backgroundColor: colors.cardLow }}
+              />
+            </View>
+          </View>
+        ) : null}
+        {(title.cast_members ?? []).length > 0 && <CastCrew cast={title.cast_members ?? []} />}
       </Animated.View>
 
       <Rail label="For you" titles={forYou} />
@@ -151,7 +213,31 @@ export default function TitlePage() {
   );
 }
 
-function Episodes({ titleId }: { titleId: string }) {
+/** Stitch Cast & Crew: round photo, name and character, scrolled sideways. Data comes from TMDB via the website. */
+function CastCrew({ cast }: { cast: CastMember[] }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={styles.sectionLabel}>Cast & Crew</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+        {cast.map((c, i) => (
+          <View key={`${c.name}-${i}`} style={{ width: 84, alignItems: 'center', gap: 6 }}>
+            {c.photo ? (
+              <Image source={{ uri: c.photo }} style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.cardHigh }} />
+            ) : (
+              <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.cardHighest, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: colors.accent, fontSize: 22, fontWeight: '700' }}>{c.name.charAt(0).toUpperCase()}</Text>
+              </View>
+            )}
+            <Text style={{ color: colors.text, fontSize: 12, fontWeight: '600', textAlign: 'center' }} numberOfLines={2}>{c.name}</Text>
+            {c.character ? <Text style={{ color: colors.muted, fontSize: 11, textAlign: 'center' }} numberOfLines={1}>{c.character}</Text> : null}
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Episodes({ titleId, onOpen }: { titleId: string; onOpen: (ep: Episode) => void }) {
   const [eps, setEps] = useState<Episode[] | null>(null);
   const [season, setSeason] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -169,38 +255,27 @@ function Episodes({ titleId }: { titleId: string }) {
   const seasons = [...new Set(eps.map((e) => e.season))];
   const shown = eps.filter((e) => e.season === season);
 
-  function open(providerId: number, episodeId: string, kind: 'watch' | 'download') {
-    Linking.openURL(`${SITE_URL}/watch/${titleId}?p=${providerId}&k=${kind}&e=${episodeId}`);
-  }
-
   return (
-    <View style={{ gap: 10, marginTop: 14 }}>
-      <Text style={styles.sectionLabel}>Episodes</Text>
+    <View style={{ gap: 12, marginTop: 6 }}>
+      <View style={styles.rowBetween}>
+        <Text style={styles.sectionLabel}>Episodes</Text>
+        <Text style={styles.mono}>{shown.length} in season</Text>
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {seasons.map((s) => (
           <Pressable key={s} onPress={() => setSeason(s)} style={[styles.pill, s === season && styles.pillOn]} accessibilityRole="button">
-            <Text style={styles.pillText}>Season {s}</Text>
+            <Text style={[styles.pillText, s === season && styles.pillTextOn]}>Season {s}</Text>
           </Pressable>
         ))}
       </ScrollView>
-      {shown.map((e) => (
-        <View key={e.id} style={styles.epRow}>
-          <Text style={styles.epName}>Episode {e.episode}{e.name ? ` · ${e.name}` : ''}</Text>
-          {e.links.length === 0 && <Text style={styles.muted}>No service listed for this episode yet.</Text>}
-          {e.links.map((l) => (
-            <View key={l.providerId} style={styles.serviceBlock}>
-              <Pressable style={styles.serviceBtn} onPress={() => open(l.providerId, e.id, 'watch')} accessibilityRole="button">
-                <Text style={styles.serviceText}>Watch on {l.name}</Text>
-              </Pressable>
-              {l.hasDownload && (
-                <Pressable style={styles.serviceBtnAlt} onPress={() => open(l.providerId, e.id, 'download')} accessibilityRole="button">
-                  <Text style={styles.serviceTextAlt}>Download on {l.name}</Text>
-                </Pressable>
-              )}
-            </View>
-          ))}
-        </View>
-      ))}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {shown.map((e) => (
+          <Pressable key={e.id} onPress={() => onOpen(e)} style={styles.epCard} accessibilityRole="button" accessibilityLabel={`Episode ${e.episode}${e.name ? `, ${e.name}` : ''}`}>
+            <Text style={styles.epNum}>EP {String(e.episode).padStart(2, '0')}</Text>
+            <Text style={styles.epSub} numberOfLines={1}>{e.name || 'Episode'}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
@@ -211,24 +286,40 @@ const styles = StyleSheet.create({
   backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.5)', alignItems: 'center', justifyContent: 'center' },
   backText: { color: '#f2f2f2', fontSize: 26, marginTop: -3 },
   topTitle: { flex: 1, color: '#f2f2f2', fontSize: 17, fontWeight: '700' },
-  sectionLabel: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  sectionLabel: { color: colors.text, fontSize: 20, fontWeight: '700' },
   pillOn: { backgroundColor: colors.accent },
+  pillTextOn: { color: colors.onAccent, fontWeight: '700' },
+  mono: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'] },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  epCard: { width: 124, borderRadius: 14, padding: 12, gap: 4, backgroundColor: 'rgba(34,38,44,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)' },
+  epCardOn: { borderColor: colors.accent, backgroundColor: 'rgba(46,229,157,0.12)' },
+  epNum: { color: colors.text, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  epSub: { color: colors.muted, fontSize: 13 },
+  epDetail: { gap: 8 },
   epRow: { gap: 8, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.card },
-  epName: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  epName: { color: colors.text, fontSize: 17, fontWeight: '600' },
   wrap: { flex: 1, backgroundColor: colors.bg },
-  hero: { width: '100%', height: 200, backgroundColor: colors.card },
-  body: { padding: 16, gap: 10 },
-  name: { color: colors.text, fontSize: 24, fontWeight: '800' },
-  meta: { color: colors.muted, fontSize: 13 },
-  synopsis: { color: colors.text, fontSize: 15, lineHeight: 22, marginTop: 6 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 8 },
+  hero: { width: '100%', height: 224, backgroundColor: colors.cardLow },
+  body: { padding: 16, gap: 12 },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
+  name: { color: colors.text, fontSize: 30, fontWeight: '600', letterSpacing: -0.25, flexShrink: 1 },
+  rating: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'], marginTop: 8 },
+  meta: { color: colors.muted, fontSize: 14, fontVariant: ['tabular-nums'] },
+  synopsis: { color: colors.muted, fontSize: 16, lineHeight: 23 },
+  utility: { flexDirection: 'row', gap: 8 },
+  util: {
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
+    borderRadius: 14, backgroundColor: 'rgba(34,38,44,0.75)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)',
+  },
+  utilOn: { borderColor: 'rgba(46,229,157,0.6)' },
+  utilText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   pill: { backgroundColor: colors.card, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 },
   pillText: { color: colors.text, fontWeight: '600' },
-  serviceBlock: { gap: 8 },
-  serviceBtn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 13, alignItems: 'center' },
-  serviceText: { color: '#06140e', fontWeight: '700' },
-  serviceBtnAlt: { backgroundColor: colors.card, borderRadius: 999, paddingVertical: 13, alignItems: 'center' },
-  serviceTextAlt: { color: colors.text, fontWeight: '600' },
-  note: { color: colors.muted, fontSize: 12, marginTop: 4 },
+  serviceBlock: { flexDirection: 'row', gap: 8 },
+  serviceBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 13 },
+  serviceText: { color: colors.onAccent, fontWeight: '700', fontSize: 16 },
+  serviceBtnAlt: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(34,38,44,0.85)', borderRadius: 999, paddingVertical: 13, borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)' },
+  serviceTextAlt: { color: colors.text, fontWeight: '600', fontSize: 16 },
+  note: { color: colors.muted, fontSize: 13, marginTop: 4 },
   muted: { color: colors.muted, margin: 16 },
 });

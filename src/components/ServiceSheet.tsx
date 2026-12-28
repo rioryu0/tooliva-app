@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { tap } from '../lib/haptics';
 import { colors } from '../lib/theme';
 
-export type SheetItem = { key: string; label: string; detail: string | null; url: string };
+export type SheetItem = { key: string; label: string; detail: string | null; providerId: number; kind: 'watch' | 'download'; name: string; episodeId?: string; episodeLabel?: string };
 
-/** Half-screen panel that slides up from the bottom. The screen behind dims to a vignette. Each row opens the service's own page. */
-export function ServiceSheet({ visible, heading, items, onClose }: { visible: boolean; heading: string; items: SheetItem[]; onClose: () => void }) {
+/** Half-screen panel that slides up from the bottom. The screen behind dims to a vignette. Each row opens the in-app leaving page first. */
+export function ServiceSheet({ visible, heading, items, onClose, onPick }: { visible: boolean; heading: string; items: SheetItem[]; onClose: () => void; onPick: (item: SheetItem) => void }) {
   const slide = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
 
@@ -45,7 +45,7 @@ export function ServiceSheet({ visible, heading, items, onClose }: { visible: bo
             onPress={() => {
               tap('medium');
               onClose();
-              Linking.openURL(it.url);
+              onPick(it);
             }}
           >
             <Text style={styles.rowText}>{it.label}</Text>

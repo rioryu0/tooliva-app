@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { sendFeedback } from '../../lib/requests';
 import { colors } from '../../lib/theme';
+import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
-const CATEGORIES = ['Viewing experience', 'Subtitles', 'Download', 'File management', 'Copyright or IP', 'Other'];
+const CATEGORIES = ['Viewing Experience', 'Subtitles', 'Download', 'File Management', 'Copyright or IP', 'Other'];
 
+/** Stitch Feedback: topic chips, optional notes, optional contact, send. */
 export default function Feedback() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [message, setMessage] = useState('');
@@ -28,50 +31,56 @@ export default function Feedback() {
     }
   }
 
-  if (done) {
-    return (
-      <View style={styles.wrap}>
-        <Stack.Screen options={{ title: 'Feedback' }} />
-        <Text style={styles.thanks}>Thank you. Your feedback has been sent.</Text>
-      </View>
-    );
-  }
-
   return (
-    <ScrollView style={styles.wrap} contentContainerStyle={{ padding: 20, gap: 12 }}>
-      <Stack.Screen options={{ title: 'Feedback' }} />
-      <Text style={styles.label}>What is it about?</Text>
-      <View style={styles.chips}>
-        {CATEGORIES.map((c) => (
-          <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, category === c && styles.chipOn]} accessibilityRole="button">
-            <Text style={[styles.chipText, category === c && styles.chipTextOn]}>{c}</Text>
+    <View style={ui.page}>
+      <Stack.Screen options={{ title: 'Feedback', headerShown: false }} />
+      <ScreenHeader title="Feedback" />
+      {done ? (
+        <View style={{ padding: 24, marginTop: 40 }}>
+          <Text style={{ color: colors.text, fontSize: 18, textAlign: 'center' }}>Thank you. Your feedback has been sent.</Text>
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={ui.content}>
+          <View style={{ gap: 10 }}>
+            <Text style={ui.section}>What's your feedback about?</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {CATEGORIES.map((c) => {
+                const on = category === c;
+                return (
+                  <Pressable key={c} onPress={() => setCategory(c)} style={[ui.chip, on && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                    <Text style={[ui.chipText, on && ui.chipTextOn]}>{c}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={ui.section}>Tell us a little more (optional)</Text>
+            <TextInput
+              style={[ui.input, { height: 140, paddingTop: 12, textAlignVertical: 'top' }]}
+              value={message}
+              onChangeText={(t) => setMessage(t.slice(0, 500))}
+              placeholder="Please describe the issue in detail."
+              placeholderTextColor={colors.muted}
+              multiline
+            />
+            <Text style={[ui.rowMuted, { textAlign: 'right' }]}>{message.length}/500</Text>
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={ui.section}>Can we get back to you? (optional)</Text>
+            <TextInput style={ui.input} value={contact} onChangeText={setContact} placeholder="Email or phone number" placeholderTextColor={colors.muted} />
+          </View>
+
+          <Pressable onPress={onSend} disabled={busy} accessibilityRole="button" style={[ui.primaryWrap, busy && { opacity: 0.6 }]}>
+            <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ui.primary}>
+              <Text style={ui.primaryText}>{busy ? 'Sending…' : 'Send feedback'}</Text>
+            </LinearGradient>
           </Pressable>
-        ))}
-      </View>
-      <TextInput style={[styles.input, styles.multi]} value={message} onChangeText={(t) => setMessage(t.slice(0, 500))} placeholder="Tell us what happened" placeholderTextColor={colors.muted} multiline />
-      <Text style={styles.count}>{message.length}/500</Text>
-      <TextInput style={styles.input} value={contact} onChangeText={setContact} placeholder="Email or phone, if you want a reply (optional)" placeholderTextColor={colors.muted} />
-      <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} onPress={onSend} disabled={busy} accessibilityRole="button">
-        <Text style={styles.btnText}>{busy ? 'Sending…' : 'Send feedback'}</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </ScrollView>
+          {error ? <Text style={ui.error}>{error}</Text> : null}
+        </ScrollView>
+      )}
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg },
-  label: { color: colors.text, fontWeight: '700' },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 48, fontSize: 16 },
-  multi: { height: 140, paddingTop: 12, textAlignVertical: 'top' },
-  count: { color: colors.muted, fontSize: 12, textAlign: 'right' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.card },
-  chipOn: { backgroundColor: colors.accent },
-  chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
-  chipTextOn: { color: '#06140e' },
-  btn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  btnText: { color: '#06140e', fontWeight: '700', fontSize: 16 },
-  thanks: { color: colors.text, fontSize: 18, textAlign: 'center', padding: 24, marginTop: 60 },
-  error: { color: colors.danger, textAlign: 'center' },
-});

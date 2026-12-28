@@ -1,15 +1,19 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { sendResetCode } from '../../lib/auth';
 import { colors } from '../../lib/theme';
+import { AuthCard, authStyles as s } from '../../components/AuthCard';
 
+/** Stitch reset password: Email, Code, Password. This step sends the code. */
 export default function ResetPassword() {
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   async function onSend() {
+    if (!email.trim()) { setError('Enter your email.'); return; }
     setBusy(true);
     setError('');
     try {
@@ -23,21 +27,26 @@ export default function ResetPassword() {
   }
 
   return (
-    <View style={styles.wrap}>
-      <Stack.Screen options={{ title: 'Reset password' }} />
-      <TextInput style={styles.input} value={email} onChangeText={setEmail} placeholder="Email" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <Pressable style={[styles.btn, busy && { opacity: 0.6 }]} onPress={onSend} disabled={busy} accessibilityRole="button">
-        <Text style={styles.btnText}>{busy ? 'Sending…' : 'Send code'}</Text>
-      </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
+    <>
+      <Stack.Screen options={{ title: 'Reset password', headerShown: false }} />
+      <AuthCard
+        steps={['Email', 'Code', 'Password']}
+        current={0}
+        headline="Reset your password"
+        body="We'll send a six-digit code to your email."
+        onBack={() => router.back()}
+      >
+        <View style={{ gap: 6 }}>
+          <Text style={s.label}>Email</Text>
+          <TextInput style={s.input} value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={colors.muted} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+        </View>
+        <Pressable onPress={onSend} disabled={busy} accessibilityRole="button" style={s.primaryWrap}>
+          <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.primary}>
+            <Text style={s.primaryText}>{busy ? 'Sending…' : 'Send code'}</Text>
+          </LinearGradient>
+        </Pressable>
+        {error ? <Text style={s.error}>{error}</Text> : null}
+      </AuthCard>
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.bg, padding: 24, gap: 14, justifyContent: 'center' },
-  input: { backgroundColor: colors.card, color: colors.text, borderRadius: 12, paddingHorizontal: 16, height: 48, fontSize: 16 },
-  btn: { backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
-  btnText: { color: '#06140e', fontWeight: '700', fontSize: 16 },
-  error: { color: colors.danger, textAlign: 'center' },
-});

@@ -1,41 +1,108 @@
-import { useEffect, useState } from 'react';
-import { Skeleton } from '../../components/Skeleton';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Rail } from '../../components/Rail';
+import { MaterialIcons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Skeleton } from '../../components/Skeleton';
 import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../../lib/collections';
 import { isConfigured } from '../../lib/config';
+import { useSavedList } from '../../lib/store';
 import { colors } from '../../lib/theme';
-import { AdBanner } from '../../components/AdBanner';
 import type { Title } from '../../lib/types';
 
+type Group = { key: string; label: string; titles: Title[] };
+
+/** Stitch Collections: headline, filter pills, two-column collection cards with stacked posters, then My List rows. */
 export default function Collections() {
-  const [rows, setRows] = useState<{ key: string; label: string; titles: Title[] }[] | null>(null);
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [filter, setFilter] = useState('All');
+  const saved = useSavedList('myList');
 
   useEffect(() => {
-    if (!isConfigured) { setRows([]); return; }
+    if (!isConfigured) { setGroups([]); return; }
     fetchActiveCollections()
       .then((cols) => Promise.all(cols.map(async (c) => ({ key: `c${c.id}`, label: resolveLabel(c.label), titles: await fetchCollectionTitles(c).catch(() => [] as Title[]) }))))
-      .then((all) => setRows(all.filter((r) => r.titles.length > 0)))
-      .catch(() => setRows([]));
+      .then((all) => setGroups(all.filter((g) => g.titles.length > 0)))
+      .catch(() => setGroups([]));
   }, []);
+
+  const pills = ['All', ...(groups ?? []).map((g) => g.label)];
+  const shown = useMemo(() => (groups ?? []).filter((g) => filter === 'All' || g.label === filter), [groups, filter]);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingTop: 8, paddingBottom: 40 }}>
-        <Text style={styles.title}>Collections</Text>
-        {rows === null && (
-          <View style={{ padding: 16, gap: 14 }}>
-            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="100%" height={92} />)}
+      <View style={styles.header}>
+        <Text style={styles.headline}>Collections</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills} accessibilityRole="tablist">
+          {pills.map((p) => {
+            const on = filter === p;
+            return (
+              <Pressable key={p} onPress={() => setFilter(p)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.pill, on && styles.pillOn]}>
+                <Text style={[styles.pillText, on && styles.pillTextOn]}>{p}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {groups === null && (
+          <View style={styles.grid}>
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="48%" height={190} />)}
           </View>
         )}
-        {rows?.map((r, i) => (
-          <View key={r.key}>
-            <Rail label={r.label} titles={r.titles} />
-            {i > 0 && i % 2 === 0 && <AdBanner />}
+
+        {groups && shown.length > 0 && (
+          <View style={styles.grid}>
+            {shown.map((g) => {
+              const stack = g.titles.slice(0, 3);
+              return (
+                <Pressable key={g.key} style={styles.card} onPress={() => setFilter(g.label)} accessibilityRole="button" accessibilityLabel={g.label}>
+                  <View style={styles.stack}>
+                    {stack.map((t, i) => (
+                      <View
+                        key={t.id}
+                        style={[
+                          styles.stackPoster,
+                          i === 0 && styles.stackLeft,
+                          i === 1 && styles.stackRight,
+                          i === 2 && styles.stackFront,
+                        ]}
+                      >
+                        {t.poster_url ? <Image source={{ uri: t.poster_url }} style={styles.stackImg} /> : <View style={[styles.stackImg, { backgroundColor: colors.cardHigh }]} />}
+                      </View>
+                    ))}
+                  </View>
+                  <View style={{ gap: 4 }}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>{g.label}</Text>
+                    <Text style={styles.cardCount}>{g.titles.length} titles</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
-        ))}
-        {rows && rows.length === 0 && <Text style={styles.muted}>No collections are on right now.</Text>}
+        )}
+
+        {groups && groups.length === 0 && <Text style={styles.muted}>No collections are on right now.</Text>}
+
+        <View style={{ gap: 12 }}>
+          <View style={styles.rowBetween}>
+            <Text style={styles.subhead}>My List</Text>
+            <Text style={styles.mono}>{saved ? `${saved.length} saved` : '…'}</Text>
+          </View>
+          {saved && saved.length === 0 && <Text style={styles.muted}>Nothing saved yet. Add titles from their page.</Text>}
+          {(saved ?? []).map((t) => (
+            <Pressable key={t.id} style={styles.listRow} onPress={() => router.push(`/title/${t.id}`)} accessibilityRole="button" accessibilityLabel={t.name}>
+              {t.poster_url ? <Image source={{ uri: t.poster_url }} style={styles.listImg} /> : <View style={[styles.listImg, { backgroundColor: colors.cardHigh }]} />}
+              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                <Text style={styles.listName} numberOfLines={1}>{t.name}</Text>
+                <Text style={styles.listMeta} numberOfLines={1}>{t.kind === 'tv' ? 'Series' : 'Film'}</Text>
+              </View>
+              <MaterialIcons name="bookmark" size={20} color={colors.accent} />
+            </Pressable>
+          ))}
+        </View>
+        <View style={{ height: 120 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -43,6 +110,36 @@ export default function Collections() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800', marginHorizontal: 16, marginBottom: 16 },
-  muted: { color: colors.muted, marginHorizontal: 16 },
+  header: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12, gap: 12, borderBottomWidth: 0 },
+  headline: { color: colors.text, fontSize: 28, fontWeight: '600', letterSpacing: -0.25 },
+  pills: { gap: 8 },
+  pill: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)' },
+  pillOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
+  pillText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  pillTextOn: { color: colors.onAccent, fontWeight: '700' },
+  content: { padding: 16, gap: 28 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  card: {
+    width: '48%', borderRadius: 18, padding: 12, gap: 12,
+    backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.7)',
+  },
+  stack: { height: 112, alignItems: 'center', justifyContent: 'flex-end' },
+  stackPoster: { position: 'absolute', bottom: 0, width: 62, height: 92, borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)' },
+  stackLeft: { transform: [{ rotate: '-6deg' }, { translateX: -18 }], opacity: 0.8 },
+  stackRight: { transform: [{ rotate: '6deg' }, { translateX: 18 }], opacity: 0.8 },
+  stackFront: { borderColor: 'rgba(46,229,157,0.6)' },
+  stackImg: { width: '100%', height: '100%' },
+  cardTitle: { color: colors.text, fontSize: 14, fontWeight: '600' },
+  cardCount: { color: colors.muted, fontSize: 11, fontVariant: ['tabular-nums'] },
+  muted: { color: colors.muted, fontSize: 14 },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  subhead: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  mono: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'] },
+  listRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, borderRadius: 18,
+    backgroundColor: colors.cardLow, borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)',
+  },
+  listImg: { width: 56, height: 80, borderRadius: 8 },
+  listName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  listMeta: { color: colors.muted, fontSize: 12 },
 });

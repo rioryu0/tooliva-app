@@ -5,6 +5,8 @@ import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, decodeMeta, isVideoName, type ShareMeta } from '../../lib/share';
 import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
 import { colors } from '../../lib/theme';
+import QRCode from 'react-native-qrcode-svg';
+import { advertiseName, makePairCode, PAIR_PREFIX } from '../../lib/pair';
 
 type Saved = { key: string; name: string };
 
@@ -17,6 +19,7 @@ export default function Receive() {
   const metas = useRef<Record<string, ShareMeta>>({});
   const files = useRef<Record<string, string>>({});
   const folderRef = useRef<string | null>(null);
+  const [code] = useState(() => makePairCode());
 
   // Saves a file once both its description and its data have arrived, in either order.
   async function trySave(id: string) {
@@ -78,7 +81,7 @@ export default function Receive() {
       setFolder(dir);
       const ok = await askNearbyPermissions();
       if (!ok) { if (alive) setStatus('Nearby sharing needs permission. Allow it to continue.'); return; }
-      await ToolivaNearby.startAdvertising('Tooliva').catch((e: Error) => alive && setStatus(e.message));
+      await ToolivaNearby.startAdvertising(advertiseName(code)).catch((e: Error) => alive && setStatus(e.message));
       if (alive) setStatus('Waiting for a phone nearby to send a video…');
     })();
 
@@ -94,6 +97,13 @@ export default function Receive() {
       <Stack.Screen options={{ title: 'Receive videos' }} />
       <Text style={styles.status}>{status}</Text>
       {folder && <Text style={styles.folder}>Saving to: {folderName(folder)}</Text>}
+      <View style={styles.pairCard}>
+        <Text style={styles.folder}>On the sending phone, tap Scan receiver's QR, then point it here. This only finds the phone quickly. The video still goes straight between the two phones.</Text>
+        <View style={styles.qrBox}>
+          <QRCode value={`${PAIR_PREFIX}${code}`} size={170} color="#101215" backgroundColor="#ffffff" />
+        </View>
+        <Text style={styles.code}>{code}</Text>
+      </View>
       {progress && <Text style={styles.status}>{progress.name} · {progress.percent}%</Text>}
       <FlatList
         data={saved}
@@ -114,6 +124,9 @@ const styles = StyleSheet.create({
   folder: { color: colors.muted, fontSize: 13 },
   muted: { color: colors.muted, textAlign: 'center', marginTop: 24 },
   item: { color: colors.text, fontSize: 15, paddingVertical: 8 },
+  pairCard: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 12, alignItems: 'center' },
+  qrBox: { backgroundColor: '#ffffff', padding: 10, borderRadius: 14 },
+  code: { color: colors.accent, fontSize: 22, fontWeight: '800', letterSpacing: 4 },
   done: { backgroundColor: colors.card, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   doneText: { color: colors.text, fontWeight: '600' },
 });
