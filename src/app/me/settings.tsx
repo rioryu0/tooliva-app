@@ -26,13 +26,37 @@ export default function Settings() {
   const [receiveDir, setReceiveDirState] = useState<string | null>(null);
   const [haptics, setHaptics] = useState(true);
   const [cleared, setCleared] = useState(false);
+  const [newsletterOn, setNewsletterOn] = useState(true);
+  const [promoOn, setPromoOn] = useState(true);
 
   useEffect(() => {
     getReceiveDir().then(setReceiveDirState);
     AsyncStorage.getItem(NOTIFY_KEY).then((v) => v !== null && setNotify(v === 'on'));
     AsyncStorage.getItem(HAPTICS_KEY).then((v) => setHaptics(v !== 'off'));
     supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+    supabase.rpc('get_my_email_prefs').then(({ data }) => {
+      const row = Array.isArray(data) ? data[0] : null;
+      if (row) {
+        setNewsletterOn(!row.newsletter_out);
+        setPromoOn(!row.promo_out);
+      }
+    });
   }, []);
+
+  async function saveEmailPrefs(newsletter: boolean, promo: boolean) {
+    const { error } = await supabase.rpc('set_my_email_prefs', { p_newsletter_out: !newsletter, p_promo_out: !promo });
+    if (error) Alert.alert('Could not save', 'Please try again.');
+  }
+
+  async function toggleNewsletter(v: boolean) {
+    setNewsletterOn(v);
+    await saveEmailPrefs(v, promoOn);
+  }
+
+  async function togglePromo(v: boolean) {
+    setPromoOn(v);
+    await saveEmailPrefs(newsletterOn, v);
+  }
 
   async function toggleNotify(v: boolean) {
     setNotify(v);
@@ -75,6 +99,22 @@ export default function Settings() {
             </View>
           </View>
         </View>
+
+        {signedIn && (
+          <View style={{ gap: 10 }}>
+            <Text style={ui.label}>Emails</Text>
+            <View style={ui.card}>
+              <View style={ui.row}>
+                <Text style={ui.rowText}>Weekly newsletter</Text>
+                <Switch value={newsletterOn} onValueChange={toggleNewsletter} {...switchColors} />
+              </View>
+              <View style={[ui.row, { borderBottomWidth: 0 }]}>
+                <Text style={ui.rowText}>Promotions</Text>
+                <Switch value={promoOn} onValueChange={togglePromo} {...switchColors} />
+              </View>
+            </View>
+          </View>
+        )}
 
         <View style={{ gap: 10 }}>
           <Text style={ui.label}>History</Text>
