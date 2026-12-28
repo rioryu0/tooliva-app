@@ -106,15 +106,15 @@ export default function Settings() {
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
             <Pressable style={ui.row} onPress={() => router.push('/me/legal/privacy')} accessibilityRole="link">
-              <Text style={ui.rowText}>Privacy and cookies</Text>
+              <Text style={ui.rowText}>Privacy policy</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
             <Pressable style={ui.row} onPress={() => router.push('/me/legal/terms')} accessibilityRole="link">
-              <Text style={ui.rowText}>Terms of use</Text>
+              <Text style={ui.rowText}>Terms</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
             <Pressable style={ui.row} onPress={() => router.push('/me/legal/copyright')} accessibilityRole="link">
-              <Text style={ui.rowText}>Copyright and takedown</Text>
+              <Text style={ui.rowText}>Copyright</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
             <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={() => router.push('/me/legal/contact')} accessibilityRole="link">
