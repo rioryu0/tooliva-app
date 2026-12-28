@@ -9,7 +9,7 @@ import { Text } from './Text';
 import { colors } from '../lib/theme';
 
 /**
- * Stitch bottom bar: two rounded glass pills (Home, Search on the left; Downloads, Me on the right)
+ * Stitch bottom bar: two rounded glass pills (Home, Search on the left; Downloads, Hub on the right)
  * with the Collections circle raised in the middle. Route order: index, search, collections, downloads, me.
  */
 type Props = {
