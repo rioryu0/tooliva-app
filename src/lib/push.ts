@@ -1,7 +1,9 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
+import { router } from 'expo-router';
 import { alreadyAsked, requestNotifications, setupNotificationChannel } from './notify';
+import { openExternal } from './open';
 
 // Show pushes as banners even while the app is open.
 Notifications.setNotificationHandler({
@@ -30,4 +32,33 @@ export async function registerForPush(): Promise<void> {
     },
     body: JSON.stringify({ token, platform: 'android', last_seen: new Date().toISOString() }),
   });
+}
+
+/** Opens the link that came with a notification: app pages stay in the app, web links open in the in-app browser. */
+function openNotificationLink(link: unknown): void {
+  if (typeof link !== 'string' || !link.trim()) return;
+  const target = link.trim();
+  if (/^https?:\/\//i.test(target)) {
+    openExternal(target);
+    return;
+  }
+  // Only plain in-app paths like /search. Anything else is ignored.
+  if (target.startsWith('/') && !target.startsWith('//')) {
+    router.push(target as never);
+  }
+}
+
+/** Listens for taps on notifications, including taps that opened the app from closed. Returns a cleanup function. */
+export function listenForTaps(): () => void {
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    openNotificationLink(response.notification.request.content.data?.link);
+  });
+  Notifications.getLastNotificationResponseAsync()
+    .then((response) => {
+      if (!response) return;
+      openNotificationLink(response.notification.request.content.data?.link);
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    })
+    .catch(() => {});
+  return () => sub.remove();
 }
