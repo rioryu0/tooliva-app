@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -11,6 +12,7 @@ export default function Verified() {
     return () => clearTimeout(t);
   }, []);
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
     <View style={{ flex: 1, backgroundColor: colors.bg, padding: 24, gap: 14, justifyContent: 'center', alignItems: 'center' }}>
       <Stack.Screen options={{ title: 'Verified', headerShown: false }} />
       <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(46,229,157,0.15)', borderWidth: 1, borderColor: 'rgba(46,229,157,0.6)' }}>
@@ -22,5 +24,6 @@ export default function Verified() {
         <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Continue to Me</Text>
       </Pressable>
     </View>
+    </SafeAreaView>
   );
 }

@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
@@ -13,6 +14,7 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 
 /** Stitch landscape player. Plays a file already on the phone. Nothing is downloaded or streamed. */
 export default function Player() {
+  const insets = useSafeAreaInsets();
   const { uri, name, t } = useLocalSearchParams<{ uri: string; name?: string; t?: string }>();
   const player = useVideoPlayer(uri ?? null, (p) => {
     p.loop = false;
@@ -144,7 +146,7 @@ export default function Player() {
           <LinearGradient colors={['rgba(16,18,21,0)', 'rgba(16,18,21,0.9)']} style={styles.bottomShade} pointerEvents="none" />
 
           {/* Top bar: back, file name, minimise and settings. */}
-          <View style={styles.top}>
+          <View style={[styles.top, { top: insets.top + 8, left: insets.left + 16, right: insets.right + 16 }]}>
             <Pressable style={styles.iconBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Close player">
               <MaterialIcons name="chevron-left" size={24} color={colors.text} />
             </Pressable>
@@ -171,7 +173,7 @@ export default function Player() {
           </View>
 
           {/* Bottom: time, tap-to-seek bar, and the control row. */}
-          <View style={styles.bottom}>
+          <View style={[styles.bottom, { bottom: insets.bottom + 12, left: insets.left + 20, right: insets.right + 20 }]}>
             <View style={styles.timeRow}>
               <Text style={styles.time}>{fmt(now.time)}</Text>
               <Text style={styles.time}>{fmt(now.duration)}</Text>

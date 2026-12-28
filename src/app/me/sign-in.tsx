@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -36,6 +37,7 @@ export default function SignIn() {
   }
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
     <ScrollView style={styles.wrap} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Sign in', headerShown: false }} />
       <View style={styles.topBar}>
@@ -124,6 +126,7 @@ export default function SignIn() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
     </ScrollView>
+    </SafeAreaView>
   );
 }
 

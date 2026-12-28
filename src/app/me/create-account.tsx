@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -37,7 +38,7 @@ export default function CreateAccount() {
   }
 
   return (
-    <>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <Stack.Screen options={{ title: 'Create account', headerShown: false }} />
       <AuthCard
         steps={['Email', 'Password', 'Code']}
@@ -88,6 +89,6 @@ export default function CreateAccount() {
         )}
         {error ? <Text style={s.error}>{error}</Text> : null}
       </AuthCard>
-    </>
+    </SafeAreaView>
   );
 }

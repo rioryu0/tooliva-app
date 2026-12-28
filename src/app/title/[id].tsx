@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -100,6 +101,7 @@ export default function TitlePage() {
   }
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
     <Animated.ScrollView
       style={styles.wrap}
       contentContainerStyle={{ paddingBottom: 40 }}
@@ -117,7 +119,21 @@ export default function TitlePage() {
         </Pressable>
         <Animated.Text style={[styles.topTitle, { opacity: headerOpacity }]} numberOfLines={1}>{title.name}</Animated.Text>
       </View>
-      {title.backdrop_url || title.poster_url ? (
+      {title.trailer_key ? (
+        <View style={{ width: '100%', height: 224, backgroundColor: '#000' }}>
+          <WebView
+            originWhitelist={['*']}
+            source={{
+              baseUrl: SITE_URL,
+              html: `<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" style="border:0" src="https://www.youtube.com/embed/${title.trailer_key.replace(/[^A-Za-z0-9_-]/g, '')}?playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></body></html>`,
+            }}
+            allowsFullscreenVideo
+            allowsInlineMediaPlayback
+            mediaPlaybackRequiresUserAction={false}
+            style={{ backgroundColor: '#000' }}
+          />
+        </View>
+      ) : title.backdrop_url || title.poster_url ? (
         <Reanimated.View sharedTransitionTag={`poster-${title.id}`} style={{ width: '100%', height: 224, overflow: 'hidden' }}>
         <Animated.Image
           source={{ uri: title.backdrop_url ?? title.poster_url! }}
@@ -187,29 +203,12 @@ export default function TitlePage() {
         {title.kind === 'tv' && <Episodes titleId={title.id} onOpen={setEpSheet} />}
         {providers.length > 0 && <Text style={styles.note}>{DOWNLOAD_NOTE}</Text>}
         {providers.length === 0 && <Text style={styles.muted}>No service is listed for this title yet.</Text>}
-        {title.trailer_key ? (
-          <View style={{ gap: 10 }}>
-            <Text style={styles.sectionLabel}>Trailer</Text>
-            <View style={{ height: 210, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.cardLow }}>
-              <WebView
-                originWhitelist={['*']}
-                source={{
-                  baseUrl: SITE_URL,
-                  html: `<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" style="border:0" src="https://www.youtube.com/embed/${title.trailer_key.replace(/[^A-Za-z0-9_-]/g, '')}?playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></body></html>`,
-                }}
-                allowsFullscreenVideo
-                allowsInlineMediaPlayback
-                mediaPlaybackRequiresUserAction={false}
-                style={{ backgroundColor: colors.cardLow }}
-              />
-            </View>
-          </View>
-        ) : null}
         {(title.cast_members ?? []).length > 0 && <CastCrew cast={title.cast_members ?? []} />}
       </Animated.View>
 
       <Rail label="For you" titles={forYou} />
     </Animated.ScrollView>
+    </SafeAreaView>
   );
 }
 

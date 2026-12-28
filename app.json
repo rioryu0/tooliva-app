@@ -22,7 +22,6 @@
       },
       "permissions": [
         "READ_MEDIA_VIDEO",
-        "READ_EXTERNAL_STORAGE",
         "POST_NOTIFICATIONS",
         "BLUETOOTH",
         "BLUETOOTH_ADMIN",

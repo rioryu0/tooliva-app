@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRef, useState, type ElementRef } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -44,7 +45,7 @@ export default function CheckCode() {
   const current = mode === 'recovery' ? 1 : 2;
 
   return (
-    <>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <Stack.Screen options={{ title: 'Check your email', headerShown: false }} />
       <AuthCard
         steps={steps}
@@ -89,6 +90,6 @@ export default function CheckCode() {
         {note ? <Text style={s.note}>{note}</Text> : null}
         {error ? <Text style={s.error}>{error}</Text> : null}
       </AuthCard>
-    </>
+    </SafeAreaView>
   );
 }

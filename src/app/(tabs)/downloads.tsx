@@ -134,12 +134,15 @@ export default function Downloads() {
       )}
 
       {videos === null && <Text style={styles.muted}>Loading…</Text>}
-      {videos && folder && shown.length === 0 && (q ? <Text style={styles.muted}>No videos match.</Text> : <EmptyState title="No videos in this folder" text="Videos in your download folder show up here." />)}
-
       <FlatList
         data={shown}
         keyExtractor={(v) => v.id}
         contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}
+        ListEmptyComponent={
+          videos && folder ? (
+            q ? <Text style={styles.muted}>No videos match.</Text> : <EmptyState title="No videos in this folder" text="Videos in your download folder show up here." />
+          ) : undefined
+        }
         renderItem={({ item }) => (
           <View style={styles.row}>
             <View style={styles.thumb}>

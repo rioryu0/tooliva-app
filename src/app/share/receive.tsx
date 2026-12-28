@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View, FlatList } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -93,6 +94,7 @@ export default function Receive() {
   }, []);
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
     <View style={styles.wrap}>
       <Stack.Screen options={{ title: 'Receive videos' }} />
       <Text style={styles.status}>{status}</Text>
@@ -115,6 +117,7 @@ export default function Receive() {
         <Text style={styles.doneText}>Close</Text>
       </Pressable>
     </View>
+    </SafeAreaView>
   );
 }
 

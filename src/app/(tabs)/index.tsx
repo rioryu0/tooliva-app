@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -106,6 +106,25 @@ export default function Home() {
             ))}
           </View>
         )}
+        {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
+          <Hero title={rows[0].titles[0]} />
+        )}
+        {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
+          <View style={{ paddingHorizontal: 16, gap: 10, marginBottom: 8 }}>
+            <Text style={styles.sectionTitle}>Top Ranked Now</Text>
+            {rows[0].titles.slice(0, 3).map((t, idx) => (
+              <Pressable key={t.id} style={styles.rankRow} onPress={() => router.push(`/title/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${idx + 1}. ${t.name}`}>
+                <Text style={styles.rankNo}>{idx + 1}</Text>
+                {t.poster_url ? <Image source={{ uri: t.poster_url }} style={styles.rankPoster} /> : <View style={styles.rankPoster} />}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={styles.rankName} numberOfLines={1}>{t.name}</Text>
+                  <Text style={styles.rankMeta} numberOfLines={1}>{[t.release_year, t.kind === 'tv' ? 'Series' : 'Film'].filter(Boolean).join(' · ')}</Text>
+                </View>
+                <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+              </Pressable>
+            ))}
+          </View>
+        )}
         {shown?.map((r, i) => (
           <View key={r.key}>
             <Rail label={r.label} titles={r.titles} />
@@ -117,6 +136,25 @@ export default function Home() {
         <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** Stitch Home featured banner: the first title in "For you", with a Play button. */
+function Hero({ title }: { title: Title }) {
+  const image = title.backdrop_url ?? title.poster_url;
+  return (
+    <Pressable style={styles.hero} onPress={() => router.push(`/title/${title.id}`)} accessibilityRole="button" accessibilityLabel={`Open ${title.name}`}>
+      {image ? <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+      <View style={styles.heroShade} />
+      <View style={styles.heroBody}>
+        <Text style={styles.heroName} numberOfLines={1}>{title.name}</Text>
+        <Text style={styles.heroMeta} numberOfLines={1}>{[title.release_year, title.kind === 'tv' ? 'Series' : 'Film', title.rating ? `${title.rating} ★` : null].filter(Boolean).join(' · ')}</Text>
+        <View style={styles.heroPlay}>
+          <MaterialIcons name="play-arrow" size={18} color="#06140e" />
+          <Text style={styles.heroPlayText}>Open</Text>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -149,6 +187,19 @@ const styles = StyleSheet.create({
   chipText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   chipTextOn: { color: '#06140e', fontWeight: '800' },
   chipTextLive: { color: colors.danger, fontWeight: '800' },
+  hero: { height: 220, marginHorizontal: 16, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.cardLow, marginBottom: 18 },
+  heroShade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(16,18,21,0.45)' },
+  heroBody: { position: 'absolute', left: 16, right: 16, bottom: 16, gap: 6 },
+  heroName: { color: '#F5F3EE', fontSize: 24, fontWeight: '800' },
+  heroMeta: { color: '#C9CDD3', fontSize: 13 },
+  heroPlay: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent, marginTop: 4 },
+  heroPlayText: { color: '#06140e', fontWeight: '800', fontSize: 14 },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
+  rankNo: { color: colors.accent, fontSize: 26, fontWeight: '800', width: 28, textAlign: 'center' },
+  rankPoster: { width: 48, height: 68, borderRadius: 8, backgroundColor: colors.cardLow },
+  rankName: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  rankMeta: { color: colors.muted, fontSize: 13, marginTop: 2 },
   content: { paddingTop: 4 },
   muted: { color: colors.muted, marginHorizontal: 16 },
   error: { color: colors.danger, marginHorizontal: 16, marginBottom: 12 },

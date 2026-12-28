@@ -1,3 +1,4 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -32,7 +33,7 @@ export default function NewPassword() {
   }
 
   return (
-    <>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <Stack.Screen options={{ title: 'New password', headerShown: false }} />
       <AuthCard
         steps={['Email', 'Code', 'Password']}
@@ -66,6 +67,6 @@ export default function NewPassword() {
         </Pressable>
         {error ? <Text style={s.error}>{error}</Text> : null}
       </AuthCard>
-    </>
+    </SafeAreaView>
   );
 }
