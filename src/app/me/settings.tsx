@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../../components/Text';
 
 import { Stack, router } from 'expo-router';
@@ -127,7 +127,7 @@ export default function Settings() {
 
         {signedIn && (
           <View style={ui.card}>
-            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={() => signOut().then(() => setSignedIn(false))} accessibilityRole="button">
+            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={() => Alert.alert('Log out?', 'You will need to sign in again to use your account.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Log out', style: 'destructive', onPress: () => signOut().then(() => setSignedIn(false)) }])} accessibilityRole="button">
               <Text style={[ui.rowText, { color: colors.danger }]}>Log out</Text>
             </Pressable>
           </View>
