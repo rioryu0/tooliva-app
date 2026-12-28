@@ -73,7 +73,7 @@ export default function Home() {
       </View>
 
       {/* Category chips. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.chips} accessibilityRole="tablist">
         {chipList.map((c) => {
           const on = chip === c;
           const isLive = c === 'LIVE';

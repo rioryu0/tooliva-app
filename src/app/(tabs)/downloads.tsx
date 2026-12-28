@@ -113,7 +113,7 @@ export default function Downloads() {
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sorts}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.sorts}>
         {SORTS.map((s) => {
           const on = sort === s.key;
           return (

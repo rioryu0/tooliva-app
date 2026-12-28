@@ -90,7 +90,7 @@ export default function Search() {
       </View>
 
       {/* Underlined category tabs. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={styles.tabsWrap}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs} style={[styles.tabsWrap, { flexGrow: 0 }]}>
         {TABS.map((t) => {
           const on = tab === t;
           return (

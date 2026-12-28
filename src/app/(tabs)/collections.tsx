@@ -33,7 +33,7 @@ export default function Collections() {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <Text style={styles.headline}>Collections</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills} accessibilityRole="tablist">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.pills} accessibilityRole="tablist">
           {pills.map((p) => {
             const on = filter === p;
             return (
@@ -57,7 +57,7 @@ export default function Collections() {
             {shown.map((g) => {
               const stack = g.titles.slice(0, 3);
               return (
-                <Pressable key={g.key} style={styles.card} onPress={() => setFilter(g.label)} accessibilityRole="button" accessibilityLabel={g.label}>
+                <Pressable key={g.key} style={styles.card} onPress={() => router.push({ pathname: '/collection/[id]', params: { id: g.key.slice(1), label: g.label } })} accessibilityRole="button" accessibilityLabel={g.label}>
                   <View style={styles.stack}>
                     {stack.map((t, i) => (
                       <View
