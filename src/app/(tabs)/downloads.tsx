@@ -13,11 +13,18 @@ import { listFolderVideos, withSize } from '../../lib/local';
 import { getReceiveDir, folderName, pickReceiveDir } from '../../lib/received';
 import { AdBanner } from '../../components/AdBanner';
 import { fetchPopular } from '../../lib/titles';
-import { SORTS, formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
+import { formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
 import { colors } from '../../lib/theme';
 import type { Title } from '../../lib/types';
 
 const GB = 1024 * 1024 * 1024;
+
+/** Stitch shows these three sorts. */
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: 'newest', label: 'Newest first' },
+  { key: 'name_asc', label: 'Name A to Z' },
+  { key: 'size_desc', label: 'File size' },
+];
 
 /** Stitch Downloads. Lists every video in the one download folder the user picked, and nothing else. */
 export default function Downloads() {
@@ -107,7 +114,7 @@ export default function Downloads() {
       {/* Phone storage, read from the device. */}
       <View style={styles.storage}>
         <View style={styles.countRow}>
-          <Text style={styles.countLabel}>{folder ? `download · ${folderName(folder)}` : 'download · no folder chosen'}</Text>
+          <Text style={styles.countLabel}>{folder ? `Downloaded · ${videos?.length ?? 0} videos in ${folderName(folder)}` : 'Downloaded · no folder chosen'}</Text>
           <Text style={styles.mono}>{space ? `${((space.free) / GB).toFixed(1)} GB available` : '…'}</Text>
         </View>
         <View style={styles.bar}>
@@ -186,7 +193,7 @@ export default function Downloads() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 16, marginTop: 8, marginBottom: 12 },
-  title: { color: colors.text, fontSize: 28, fontWeight: '600', letterSpacing: -0.25 },
+  title: { color: colors.text, fontSize: 30, letterSpacing: -0.3 },
   transfer: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
     backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(46,229,157,0.5)',
@@ -197,9 +204,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 16, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line,
   },
   search: { flex: 1, color: colors.text, fontSize: 14, padding: 0 },
-  storage: { marginHorizontal: 16, marginTop: 14, padding: 12, borderRadius: 16, backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)', gap: 10 },
+  storage: { marginHorizontal: 16, marginTop: 14, padding: 14, borderRadius: 16, backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)', gap: 10 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  countLabel: { color: colors.muted, fontSize: 12 },
+  countLabel: { color: colors.text, fontSize: 13, fontWeight: '600' },
   mono: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'] },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.cardHighest, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3 },
@@ -209,10 +216,10 @@ const styles = StyleSheet.create({
   chipText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
   chipTextOn: { color: colors.onAccent, fontWeight: '700' },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8, borderRadius: 18,
+    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 18,
     backgroundColor: 'rgba(27,30,35,0.8)', borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)',
   },
-  thumb: { width: 56, height: 80, borderRadius: 8, backgroundColor: colors.cardHigh, alignItems: 'center', justifyContent: 'center' },
+  thumb: { width: 52, height: 72, borderRadius: 12, backgroundColor: colors.cardHigh, alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, fontSize: 15, fontWeight: '600' },
   meta: { color: colors.muted, fontSize: 12, fontVariant: ['tabular-nums'] },
   sendBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(46,229,157,0.5)' },
