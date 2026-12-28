@@ -4,7 +4,7 @@ export const LEGAL: Record<string, { title: string; lines: string[] }> = {
   "title": "Privacy and cookies",
   "lines": [
    "Privacy and cookies",
-   "Last updated: [date]. Draft for legal review before launch.",
+   "Last updated: 28 December 2026. Draft for legal review before launch.",
    "What we collect",
    "Account: your email address and password (stored as a secure hash), and your two-step sign-in details if you turn them on.",
    "Profile: your display name, chosen avatar, and settings such as trailer autoplay.",
@@ -20,12 +20,12 @@ export const LEGAL: Record<string, { title: string; lines: string[] }> = {
    "Outbound links",
    "Watch and download buttons open third-party services through a link that expires after 30 minutes. Those services have their own privacy policies, which apply once you leave Tooliva.",
    "How long we keep it",
-   "Account data stays while your account is active. When you delete your account, we delete your profile, watchlist and activity. Submitted titles may remain, shown without your name, so the catalogue stays complete. [Confirm retention periods.]",
+   "Account data stays while your account is active. When you delete your account, we delete your profile, watchlist and activity within 30 days. Automated backups are cleared within 90 days. Submitted titles may remain, shown without your name, so the catalogue stays complete.",
    "Your choices",
    "You can change your avatar and settings, remove titles from your watchlist, delete your account, and ask us for a copy of your data. To do so, contact us through the Contact page",
    ".",
    "Children",
-   "Tooliva is not directed at children under [age to confirm]. We do not knowingly collect their data.",
+   "Tooliva is not directed at children under 13. We do not knowingly collect their data.",
    "Contact",
    "Use the Contact page",
    ". [Add the data protection contact details before launch.]"
@@ -35,7 +35,7 @@ export const LEGAL: Record<string, { title: string; lines: string[] }> = {
   "title": "Terms of use",
   "lines": [
    "Terms of use",
-   "Last updated: [date]. Draft for legal review before launch.",
+   "Last updated: 28 December 2026. Draft for legal review before launch.",
    "1. Acceptance",
    "By using Tooliva you agree to these terms. If you don't agree, please stop using the site.",
    "2. What Tooliva is",
@@ -56,11 +56,11 @@ export const LEGAL: Record<string, { title: string; lines: string[] }> = {
    "9. No warranty",
    "Tooliva is provided as is. We try to keep information accurate, but availability on streaming services changes often.",
    "10. Liability",
-   "To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Tooliva. [Limit to confirm with legal advice.]",
+   "To the extent the law allows, we are not liable for indirect or consequential losses arising from your use of Tooliva. Our total liability is limited to the greater of the amount you paid us in the last 12 months or ₦50,000.",
    "11. Changes",
    "We may change these terms. We will show the new date at the top of this page.",
    "12. Governing law",
-   "[Governing law and courts to confirm with legal advice.]"
+   "These terms are governed by the laws of the Federal Republic of Nigeria, and the courts of Lagos State have jurisdiction."
   ]
  },
  "copyright": {
