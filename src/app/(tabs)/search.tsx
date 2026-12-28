@@ -6,6 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const RECENT_KEY = 'tooliva.recentSearches';
 import { Grid } from '../../components/Grid';
 import { fetchNewest, fetchPopular, searchTitles } from '../../lib/titles';
 import { isConfigured } from '../../lib/config';
@@ -33,7 +36,26 @@ export default function Search() {
   const [results, setResults] = useState<Title[]>([]);
   const [newest, setNewest] = useState<Title[]>([]);
   const [searching, setSearching] = useState(false);
+  const [recent, setRecent] = useState<string[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(RECENT_KEY).then((raw) => { if (raw) setRecent(JSON.parse(raw)); }).catch(() => {});
+  }, []);
+
+  // Stitch "Recent": the last searches you ran, newest first, up to 6.
+  const remember = (term: string) => {
+    if (term.length < 2) return;
+    setRecent((prev) => {
+      const next = [term, ...prev.filter((x) => x.toLowerCase() !== term.toLowerCase())].slice(0, 6);
+      AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  };
+  const clearRecent = () => {
+    setRecent([]);
+    AsyncStorage.removeItem(RECENT_KEY).catch(() => {});
+  };
 
   const loadForYou = () => {
     if (!isConfigured) return;
@@ -45,7 +67,8 @@ export default function Search() {
     fetchNewest(8).then(setNewest).catch(() => {});
   }, []);
 
-  const runSearch = (term: string) => {
+  const runSearch = (term: string, save = false) => {
+    if (save) remember(term);
     if (timer.current) clearTimeout(timer.current);
     if (term.length < 2) { setResults([]); setSearching(false); return; }
     setSearching(true);
@@ -71,10 +94,10 @@ export default function Search() {
             style={styles.input}
             value={q}
             onChangeText={setQ}
-            placeholder="Search movies, anime, series..."
+            placeholder="Search Obsidian Odyssey, Dune..."
             placeholderTextColor={colors.muted}
             returnKeyType="search"
-            onSubmitEditing={() => runSearch(q.trim())}
+            onSubmitEditing={() => runSearch(q.trim(), true)}
             autoCorrect={false}
             accessibilityLabel="Search films and series"
           />
@@ -84,7 +107,7 @@ export default function Search() {
             </Pressable>
           )}
         </View>
-        <Pressable onPress={() => runSearch(q.trim())} accessibilityRole="button" accessibilityLabel="Go" style={styles.goWrap}>
+        <Pressable onPress={() => runSearch(q.trim(), true)} accessibilityRole="button" accessibilityLabel="Go" style={styles.goWrap}>
           <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.go}>
             <Text style={styles.goText}>Go</Text>
           </LinearGradient>
@@ -124,6 +147,23 @@ export default function Search() {
           </View>
         ) : (
           <>
+            {recent.length > 0 && (
+              <View style={styles.section}>
+                <View style={[styles.rowGap, { justifyContent: 'space-between' }]}>
+                  <Text style={styles.subhead}>Recent</Text>
+                  <Pressable onPress={clearRecent} accessibilityRole="button" accessibilityLabel="Clear recent searches" hitSlop={8}>
+                    <Text style={styles.refreshText}>Clear</Text>
+                  </Pressable>
+                </View>
+                {recent.map((term) => (
+                  <Pressable key={term} onPress={() => { setQ(term); runSearch(term, true); }} accessibilityRole="button" style={styles.recentRow}>
+                    <MaterialIcons name="history" size={18} color={colors.muted} />
+                    <Text style={styles.recentText} numberOfLines={1}>{term}</Text>
+                    <MaterialIcons name="north-west" size={16} color={colors.muted} />
+                  </Pressable>
+                ))}
+              </View>
+            )}
             {everyone.length > 0 && (
               <View style={styles.section}>
                 <View style={styles.rowGap}>
@@ -179,6 +219,8 @@ export default function Search() {
 }
 
 const styles = StyleSheet.create({
+  recentRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  recentText: { flex: 1, color: colors.text, fontSize: 15 },
   safe: { flex: 1, backgroundColor: colors.bg },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   pill: {
