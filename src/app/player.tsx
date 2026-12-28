@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/Text';
 
 import { useLocalSearchParams, router } from 'expo-router';
@@ -10,9 +10,26 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { setMini } from '../lib/miniplayer';
+import { useKeepAwake } from 'expo-keep-awake';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { colors } from '../lib/theme';
 
-const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+const FITS = [
+  { mode: 'contain' as const, label: 'Fit' },
+  { mode: 'cover' as const, label: 'Fill' },
+  { mode: 'fill' as const, label: 'Stretch' },
+];
+const SKIP = 10;
+const DOUBLE_TAP_MS = 280;
+const POS_KEY = 'tooliva.pos.';
+
+/** How far one full-width drag moves the video, in seconds. */
+const DRAG_SECONDS_PER_SCREEN = 120;
+
+function clamp(n: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, n));
+}
 
 /** Stitch landscape player. Plays a file already on the phone. Nothing is downloaded or streamed. */
 export default function Player() {
@@ -25,7 +42,6 @@ export default function Player() {
   });
 
   const [speedIndex, setSpeedIndex] = useState(1);
-  const [fill, setFill] = useState(false);
   const [locked, setLocked] = useState(false);
   const [landscape, setLandscape] = useState(true);
   const [showControls, setShowControls] = useState(true);
@@ -35,7 +51,107 @@ export default function Player() {
   const [subId, setSubId] = useState<string | null>(null);
   const [trackInfo, setTrackInfo] = useState({ audio: [] as { id: string; label: string }[], subs: [] as { id: string; label: string }[] });
   const [trackW, setTrackW] = useState(1);
+  const [fitIndex, setFitIndex] = useState(0);
+  const [repeat, setRepeat] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [viewW, setViewW] = useState(1);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTap = useRef<{ at: number; side: 'left' | 'right' } | null>(null);
+  const dragStart = useRef({ time: 0, volume: 1, dx: 0 });
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const nowRef = useRef(now);
+  nowRef.current = now;
+  const viewWRef = useRef(1);
+  viewWRef.current = viewW;
+
+  // Keeps the screen on while the video plays.
+  useKeepAwake();
+
+  // Shows a short message such as "+10s" or "Volume 60%", then hides it.
+  function showFlash(text: string) {
+    setFlash(text);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 900);
+  }
+
+  // Resume: start where the user stopped last time, unless a start time was given.
+  useEffect(() => {
+    if (!uri || t) return;
+    AsyncStorage.getItem(POS_KEY + uri).then((raw) => {
+      const saved = raw ? Number(raw) : 0;
+      if (saved > 5) playerRef.current.currentTime = saved;
+    }).catch(() => {});
+  }, [uri, t]);
+
+  // Save the position every 5 seconds, and clear it once the video is nearly finished.
+  useEffect(() => {
+    if (!uri) return;
+    const id = setInterval(() => {
+      const { time, duration } = nowRef.current;
+      if (!duration) return;
+      const key = POS_KEY + uri;
+      if (time > duration - 30) AsyncStorage.removeItem(key).catch(() => {});
+      else AsyncStorage.setItem(key, String(Math.floor(time))).catch(() => {});
+    }, 5000);
+    return () => clearInterval(id);
+  }, [uri]);
+
+  // When the video reaches the end, show Replay, or start again when Repeat is on.
+  useEffect(() => {
+    const sub = player.addListener('playToEnd', () => {
+      if (repeat) { player.currentTime = 0; player.play(); }
+      else setEnded(true);
+    });
+    return () => sub.remove();
+  }, [player, repeat]);
+
+  useEffect(() => { player.loop = repeat; }, [player, repeat]);
+
+  const gestures = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12,
+    onPanResponderGrant: () => {
+      dragStart.current = { time: playerRef.current.currentTime, volume: playerRef.current.volume, dx: 0 };
+    },
+    onPanResponderMove: (_, g) => {
+      const p = playerRef.current;
+      if (Math.abs(g.dx) > Math.abs(g.dy)) {
+        // Sideways drag: seek. Full screen width covers DRAG_SECONDS_PER_SCREEN.
+        const width = Math.max(1, viewWRef.current);
+        const target = clamp(dragStart.current.time + (g.dx / width) * DRAG_SECONDS_PER_SCREEN, 0, nowRef.current.duration || 0);
+        p.currentTime = target;
+        showFlash(fmt(target));
+      } else {
+        // Up or down drag: volume.
+        const height = 300;
+        const vol = clamp(dragStart.current.volume - g.dy / height, 0, 1);
+        p.volume = vol;
+        showFlash(`Volume ${Math.round(vol * 100)}%`);
+      }
+    },
+  }), []);
+
+  // Single tap shows or hides the controls. Two taps on one side skip 10 seconds.
+  function onVideoTap(x: number) {
+    const side: 'left' | 'right' = x < viewWRef.current / 2 ? 'left' : 'right';
+    const nowMs = Date.now();
+    const prev = lastTap.current;
+    if (prev && prev.side === side && nowMs - prev.at < DOUBLE_TAP_MS) {
+      if (tapTimer.current) clearTimeout(tapTimer.current);
+      lastTap.current = null;
+      const delta = side === 'left' ? -SKIP : SKIP;
+      player.seekBy(delta);
+      showFlash(delta > 0 ? `+${SKIP}s` : `-${SKIP}s`);
+      return;
+    }
+    lastTap.current = { at: nowMs, side };
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+    tapTimer.current = setTimeout(() => setShowControls((v) => !v), DOUBLE_TAP_MS);
+  }
 
   // Opens in landscape, and gives the rotation back when the player closes.
   useEffect(() => {
@@ -89,8 +205,13 @@ export default function Player() {
   }
 
   function togglePlay() {
+    if (ended) { setEnded(false); player.currentTime = 0; player.play(); return; }
     if (player.playing) player.pause();
     else player.play();
+  }
+
+  function cycleFit() {
+    setFitIndex((i) => (i + 1) % FITS.length);
   }
 
   function seekTo(fraction: number) {
@@ -124,7 +245,7 @@ export default function Player() {
     return (
       <Pressable style={styles.wrap} onPress={() => setLocked(false)} accessibilityRole="button" accessibilityLabel="Unlock controls">
         <StatusBar hidden />
-        <VideoView player={player} style={styles.video} contentFit={fill ? 'cover' : 'contain'} />
+        <VideoView player={player} style={styles.video} contentFit={FITS[fitIndex].mode} />
         <View style={styles.lockPill}>
           <MaterialIcons name="lock" size={16} color={colors.text} />
           <Text style={styles.lockText}>Tap to unlock</Text>
@@ -138,9 +259,25 @@ export default function Player() {
   return (
     <View style={styles.wrap}>
       <StatusBar style="light" hidden={!showControls} />
-      <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowControls((s) => !s)} accessibilityLabel="Show or hide controls">
-        <VideoView player={player} style={styles.video} contentFit={fill ? 'cover' : 'contain'} />
-      </Pressable>
+      <View style={StyleSheet.absoluteFill} onLayout={(e) => setViewW(e.nativeEvent.layout.width)} {...gestures.panHandlers}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={(e) => onVideoTap(e.nativeEvent.locationX)} accessibilityLabel="Show or hide controls, double tap to skip">
+          <VideoView player={player} style={styles.video} contentFit={FITS[fitIndex].mode} />
+        </Pressable>
+      </View>
+      {flash && (
+        <View style={styles.flash} pointerEvents="none">
+          <Text style={styles.flashText}>{flash}</Text>
+        </View>
+      )}
+      {ended && (
+        <View style={styles.endBox}>
+          <Text style={styles.endText}>Finished</Text>
+          <Pressable style={styles.replay} onPress={togglePlay} accessibilityRole="button" accessibilityLabel="Replay">
+            <MaterialIcons name="replay" size={18} color={colors.onAccent} />
+            <Text style={styles.replayText}>Replay</Text>
+          </Pressable>
+        </View>
+      )}
 
       {showControls && (
         <>
@@ -194,9 +331,13 @@ export default function Player() {
                 <MaterialIcons name="lock-open" size={16} color={colors.text} />
                 <Text style={styles.chipText}>Tap to Lock</Text>
               </Pressable>
-              <Pressable style={styles.chip} onPress={() => setFill((f) => !f)} accessibilityRole="button" accessibilityLabel="Fit or fill the picture">
+              <Pressable style={styles.chip} onPress={cycleFit} accessibilityRole="button" accessibilityLabel="Change picture size">
                 <MaterialIcons name="crop-free" size={16} color={colors.text} />
-                <Text style={styles.chipText}>{fill ? 'Fill' : 'Fit'}</Text>
+                <Text style={styles.chipText}>{FITS[fitIndex].label}</Text>
+              </Pressable>
+              <Pressable style={[styles.chip, repeat && styles.chipOn]} onPress={() => setRepeat((r) => !r)} accessibilityRole="button" accessibilityLabel="Repeat this video">
+                <MaterialIcons name="repeat" size={16} color={repeat ? colors.accent : colors.text} />
+                <Text style={[styles.chipText, repeat && { color: colors.accent }]}>Repeat</Text>
               </Pressable>
               <Pressable style={styles.chip} onPress={() => setSheet(true)} accessibilityRole="button" accessibilityLabel="Language">
                 <MaterialIcons name="subtitles" size={16} color={colors.text} />
@@ -315,4 +456,11 @@ const styles = StyleSheet.create({
   speedOn: { backgroundColor: colors.accent },
   speedText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   speedTextOn: { color: colors.onAccent },
+  chipOn: { borderColor: 'rgba(46,229,157,0.6)' },
+  flash: { position: 'absolute', top: '42%', alignSelf: 'center', backgroundColor: 'rgba(16,18,21,0.75)', borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10 },
+  flashText: { color: colors.text, fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  endBox: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 14, backgroundColor: 'rgba(16,18,21,0.45)' },
+  endText: { color: colors.text, fontSize: 18, fontWeight: '600' },
+  replay: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999, backgroundColor: colors.accent },
+  replayText: { color: colors.onAccent, fontSize: 15, fontWeight: '700' },
 });
