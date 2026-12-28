@@ -25,6 +25,14 @@ export default function Home() {
   const [chip, setChip] = useState('Trending');
   const [upcoming, setUpcoming] = useState<Title[]>([]);
 
+  // Stitch "Refresh": fetches a new For you list without reloading the page.
+  async function refreshForYou() {
+    try {
+      const forYou = await fetchPopular(20);
+      setRows((prev) => (prev ? [{ key: 'for-you', label: 'For you', titles: forYou }, ...prev.filter((r) => r.key !== 'for-you')] : prev));
+    } catch { /* keep the current list */ }
+  }
+
   useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); }, []);
 
   useEffect(() => {
@@ -68,7 +76,7 @@ export default function Home() {
         <Pressable style={styles.searchPill} onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search titles">
           <View style={styles.searchLeft}>
             <MaterialIcons name="search" size={18} color={colors.muted} />
-            <Text style={styles.searchText} numberOfLines={1}>Search titles, films, series…</Text>
+            <Text style={styles.searchText} numberOfLines={1}>Search Obsidian Odyssey, Dune…</Text>
           </View>
           <Text style={styles.searchAction}>Search</Text>
         </Pressable>
@@ -149,6 +157,15 @@ export default function Home() {
         )}
         {shown?.map((r, i) => (
           <View key={r.key}>
+            {r.key === 'for-you' && (
+              <View style={styles.forYouHead}>
+                <Text style={styles.forYouTitle}>For you</Text>
+                <Pressable onPress={refreshForYou} style={styles.refreshPill} accessibilityRole="button" accessibilityLabel="Refresh For you">
+                  <MaterialIcons name="refresh" size={15} color={colors.accent} />
+                  <Text style={styles.refreshText}>Refresh</Text>
+                </Pressable>
+              </View>
+            )}
             <Rail label={r.label} titles={r.titles} />
             {i > 0 && i % 2 === 0 && <AdBanner />}
           </View>
@@ -180,7 +197,7 @@ function Hero({ title }: { title: Title }) {
         <Text style={styles.heroMeta} numberOfLines={1}>{[title.release_year, title.kind === 'tv' ? 'Series' : 'Film', title.rating ? `${title.rating} ★` : null].filter(Boolean).join(' · ')}</Text>
         <View style={styles.heroPlay}>
           <MaterialIcons name="play-arrow" size={18} color="#06140e" />
-          <Text style={styles.heroPlayText}>Open</Text>
+          <Text style={styles.heroPlayText}>Play</Text>
         </View>
       </View>
     </Pressable>
@@ -224,6 +241,10 @@ const styles = StyleSheet.create({
   heroPlay: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent, marginTop: 4 },
   heroPlayText: { color: '#06140e', fontWeight: '800', fontSize: 14 },
   sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  forYouHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: -4 },
+  forYouTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  refreshPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line },
+  refreshText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   dateBox: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh },
   dateText: { color: colors.accent, fontSize: 12, fontWeight: '800' },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
