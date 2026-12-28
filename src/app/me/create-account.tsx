@@ -84,7 +84,7 @@ export default function CreateAccount() {
             </View>
             <Pressable onPress={onCreate} disabled={busy} accessibilityRole="button" style={s.primaryWrap}>
               <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.primary}>
-                <Text style={s.primaryText}>{busy ? 'Creating…' : 'Continue'}</Text>
+                <Text style={s.primaryText}>{busy ? 'Creating…' : 'Create account'}</Text>
               </LinearGradient>
             </Pressable>
           </>

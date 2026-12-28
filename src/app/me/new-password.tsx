@@ -64,7 +64,7 @@ export default function NewPassword() {
         </View>
         <Pressable onPress={onSave} disabled={busy} accessibilityRole="button" style={s.primaryWrap}>
           <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.primary}>
-            <Text style={s.primaryText}>{busy ? 'Saving…' : 'Set new password'}</Text>
+            <Text style={s.primaryText}>{busy ? 'Saving…' : 'Reset password'}</Text>
           </LinearGradient>
         </Pressable>
         {error ? <Text style={s.error}>{error}</Text> : null}

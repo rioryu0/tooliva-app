@@ -23,7 +23,7 @@ export default function Verified() {
       <Text style={{ color: colors.text, fontSize: 24, fontWeight: '600' }}>Verified</Text>
       <Text style={{ color: colors.muted, textAlign: 'center', fontSize: 14 }}>You're signed in. Taking you to your account.</Text>
       <Pressable onPress={() => router.replace('/me')} accessibilityRole="button" style={{ backgroundColor: colors.accent, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 24 }}>
-        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Continue to Me</Text>
+        <Text style={{ color: colors.onAccent, fontWeight: '700' }}>Continue to Hub</Text>
       </Pressable>
     </View>
     </SafeAreaView>
