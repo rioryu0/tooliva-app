@@ -12,6 +12,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { setMini } from '../lib/miniplayer';
 import { useKeepAwake } from 'expo-keep-awake';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Brightness from 'expo-brightness';
+import { listFolderVideos } from '../lib/local';
+import type { LocalVideo } from '../lib/format';
 import { colors } from '../lib/theme';
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -21,6 +24,7 @@ const FITS = [
   { mode: 'fill' as const, label: 'Stretch' },
 ];
 const SKIP = 10;
+const SLEEP_OPTIONS = [null, 15, 30, 60] as const;
 const DOUBLE_TAP_MS = 280;
 const POS_KEY = 'tooliva.pos.';
 
@@ -56,6 +60,13 @@ export default function Player() {
   const [ended, setEnded] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [viewW, setViewW] = useState(1);
+  const [brightness, setBrightness] = useState(0.5);
+  const [sleepMin, setSleepMin] = useState<number | null>(null);
+  const [queue, setQueue] = useState<LocalVideo[] | null>(null);
+  const sleepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startBrightness = useRef(0.5);
+  const startSide = useRef<'left' | 'right'>('right');
+  const originalBrightness = useRef<number | null>(null);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -66,10 +77,43 @@ export default function Player() {
   const nowRef = useRef(now);
   nowRef.current = now;
   const viewWRef = useRef(1);
+  const brightRef = useRef(0.5);
   viewWRef.current = viewW;
 
   // Keeps the screen on while the video plays.
   useKeepAwake();
+
+  // Reads the current brightness, and puts it back when the player closes.
+  useEffect(() => {
+    Brightness.getBrightnessAsync().then((b) => {
+      originalBrightness.current = b;
+      brightRef.current = b;
+      setBrightness(b);
+    }).catch(() => {});
+    return () => {
+      if (originalBrightness.current !== null) Brightness.setBrightnessAsync(originalBrightness.current).catch(() => {});
+    };
+  }, []);
+
+  // Sleep timer: pauses the video when the time is up.
+  useEffect(() => {
+    if (sleepTimer.current) clearTimeout(sleepTimer.current);
+    if (sleepMin === null) return;
+    sleepTimer.current = setTimeout(() => {
+      playerRef.current.pause();
+      setSleepMin(null);
+      showFlash('Sleep timer: paused');
+    }, sleepMin * 60 * 1000);
+    return () => { if (sleepTimer.current) clearTimeout(sleepTimer.current); };
+  }, [sleepMin]);
+
+  // Up next: the other videos in the download folder, loaded when the sheet opens.
+  useEffect(() => {
+    if (!sheet) return;
+    listFolderVideos()
+      .then((all) => setQueue(all.filter((v) => v.uri !== uri)))
+      .catch(() => setQueue([]));
+  }, [sheet, uri]);
 
   // Shows a short message such as "+10s" or "Volume 60%", then hides it.
   function showFlash(text: string) {
@@ -114,8 +158,10 @@ export default function Player() {
   const gestures = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
     onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 12 || Math.abs(g.dy) > 12,
-    onPanResponderGrant: () => {
+    onPanResponderGrant: (e) => {
       dragStart.current = { time: playerRef.current.currentTime, volume: playerRef.current.volume, dx: 0 };
+      startSide.current = e.nativeEvent.locationX < viewWRef.current / 2 ? 'left' : 'right';
+      startBrightness.current = brightRef.current;
     },
     onPanResponderMove: (_, g) => {
       const p = playerRef.current;
@@ -126,11 +172,20 @@ export default function Player() {
         p.currentTime = target;
         showFlash(fmt(target));
       } else {
-        // Up or down drag: volume.
         const height = 300;
-        const vol = clamp(dragStart.current.volume - g.dy / height, 0, 1);
-        p.volume = vol;
-        showFlash(`Volume ${Math.round(vol * 100)}%`);
+        if (startSide.current === 'left') {
+          // Up or down drag on the left: brightness.
+          const b = clamp(startBrightness.current - g.dy / height, 0, 1);
+          brightRef.current = b;
+          setBrightness(b);
+          Brightness.setBrightnessAsync(b).catch(() => {});
+          showFlash(`Brightness ${Math.round(b * 100)}%`);
+        } else {
+          // Up or down drag on the right: volume.
+          const vol = clamp(dragStart.current.volume - g.dy / height, 0, 1);
+          p.volume = vol;
+          showFlash(`Volume ${Math.round(vol * 100)}%`);
+        }
       }
     },
   }), []);
@@ -377,6 +432,22 @@ export default function Player() {
                 <Option label="Off" on={subId === null} onPress={() => pickSub(null)} />
                 {trackInfo.subs.map((s) => (
                   <Option key={s.id} label={s.label} on={subId === s.id} onPress={() => pickSub(s.id)} />
+                ))}
+              </Group>
+              <Group label="Sleep timer">
+                <View style={styles.speedRow}>
+                  {SLEEP_OPTIONS.map((m) => (
+                    <Pressable key={String(m)} onPress={() => setSleepMin(m)} style={[styles.speedChip, sleepMin === m && styles.speedOn]} accessibilityRole="button">
+                      <Text style={[styles.speedText, sleepMin === m && styles.speedTextOn]}>{m === null ? 'Off' : m === 60 ? '1 hour' : `${m} min`}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </Group>
+              <Group label="Up next">
+                {queue === null && <Text style={styles.empty}>Loading…</Text>}
+                {queue !== null && queue.length === 0 && <Text style={styles.empty}>No other videos in your download folder.</Text>}
+                {(queue ?? []).slice(0, 20).map((v) => (
+                  <Option key={v.id} label={v.filename} on={false} onPress={() => { setSheet(false); router.replace({ pathname: '/player', params: { uri: v.uri, name: v.filename } }); }} />
                 ))}
               </Group>
               <Group label="Speed">
