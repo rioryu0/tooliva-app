@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RECENT_KEY = 'tooliva.recentSearches';
 import { Grid } from '../../components/Grid';
+import { PromoCard } from '../../components/PromoCard';
 import { fetchNewest, fetchPopular, searchTitles } from '../../lib/titles';
 import { isConfigured } from '../../lib/config';
 import { colors } from '../../lib/theme';
@@ -127,6 +128,7 @@ export default function Search() {
       </ScrollView>
 
       <ScrollView contentContainerStyle={styles.content}>
+        <PromoCard slot="browse" />
         {typing ? (
           <View style={styles.section}>
             <View style={styles.rowBetween}>

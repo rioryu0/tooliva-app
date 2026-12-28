@@ -12,6 +12,7 @@ import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../
 import { isConfigured } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import { AdBanner } from '../../components/AdBanner';
+import { PromoCard } from '../../components/PromoCard';
 import type { Title } from '../../lib/types';
 
 type Row = { key: string; label: string; titles: Title[] };
@@ -119,6 +120,7 @@ export default function Home() {
             ))}
           </View>
         )}
+        <PromoCard slot="home" />
         {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
           <Hero title={rows[0].titles[0]} />
         )}
