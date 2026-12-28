@@ -9,6 +9,8 @@ import { colors } from '../../lib/theme';
 import { ScreenHeader, ui } from '../../components/ScreenHeader';
 
 const CATEGORIES = ['Viewing Experience', 'Subtitles', 'Download', 'File Management', 'Copyright or IP', 'Other'];
+/** Text shown on each chip. Stored values stay the same. */
+const CATEGORY_LABEL: Record<string, string> = { 'Copyright or IP': 'Infringement of my copyright or IP' };
 
 /** Stitch Feedback: topic chips, optional notes, optional contact, send. */
 export default function Feedback() {
@@ -50,7 +52,7 @@ export default function Feedback() {
                 const on = category === c;
                 return (
                   <Pressable key={c} onPress={() => setCategory(c)} style={[ui.chip, on && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
-                    <Text style={[ui.chipText, on && ui.chipTextOn]}>{c}</Text>
+                    <Text style={[ui.chipText, on && ui.chipTextOn]}>{CATEGORY_LABEL[c] ?? c}</Text>
                   </Pressable>
                 );
               })}
@@ -77,7 +79,7 @@ export default function Feedback() {
 
           <Pressable onPress={onSend} disabled={busy} accessibilityRole="button" style={[ui.primaryWrap, busy && { opacity: 0.6 }]}>
             <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ui.primary}>
-              <Text style={ui.primaryText}>{busy ? 'Sending…' : 'Send feedback'}</Text>
+              <Text style={ui.primaryText}>{busy ? 'Sending…' : 'Submit'}</Text>
             </LinearGradient>
           </Pressable>
           {error ? <Text style={ui.error}>{error}</Text> : null}

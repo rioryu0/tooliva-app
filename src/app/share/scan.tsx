@@ -66,7 +66,8 @@ export default function Scan() {
         </Pressable>
       </View>
       <View style={styles.bottom}>
-        <Text style={styles.hint}>Please place the QR code inside the frame</Text>
+        <Text style={styles.hint}>Please place QR code into frame</Text>
+        <Text style={styles.result}>Align device code to transfer</Text>
         {found && !found.startsWith(SITE_URL + '/title/') && !/^https?:\/\//i.test(found) ? (
           <Text style={styles.result}>{found}</Text>
         ) : null}
