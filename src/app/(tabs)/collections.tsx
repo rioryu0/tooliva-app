@@ -28,8 +28,15 @@ export default function Collections() {
       .catch(() => setGroups([]));
   }, []);
 
-  const pills = ['All', ...(groups ?? []).map((g) => g.label)];
-  const shown = useMemo(() => (groups ?? []).filter((g) => filter === 'All' || g.label === filter), [groups, filter]);
+  // Stitch filters: All, Curated (editor collections), My Lists (your saved titles), Rankings.
+  const pills = ['All', 'Curated', 'My Lists', 'Rankings'];
+  const shown = useMemo(() => {
+    const all = groups ?? [];
+    if (filter === 'My Lists') return [];
+    if (filter === 'Rankings') return all.filter((g) => /rank|top/i.test(g.label));
+    return all;
+  }, [groups, filter]);
+  const showSaved = filter === 'All' || filter === 'My Lists';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -86,7 +93,9 @@ export default function Collections() {
         )}
 
         {groups && groups.length === 0 && <Text style={styles.muted}>No collections are on right now.</Text>}
+        {groups && groups.length > 0 && shown.length === 0 && filter === 'Rankings' && <Text style={styles.muted}>No rankings are on right now.</Text>}
 
+        {showSaved && (
         <View style={{ gap: 12 }}>
           <View style={styles.rowBetween}>
             <Text style={styles.subhead}>My List</Text>
@@ -104,6 +113,7 @@ export default function Collections() {
             </Pressable>
           ))}
         </View>
+        )}
         <View style={{ height: 120 }} />
       </ScrollView>
     </SafeAreaView>

@@ -9,7 +9,7 @@ export default function MyLikes() {
     <View style={ui.page}>
       <Stack.Screen options={{ title: 'My Likes', headerShown: false }} />
       <ScreenHeader title="My Likes" />
-      <SavedList listKey="myLikes" empty="Titles you like appear here." action="play" />
+      <SavedList listKey="myLikes" tabs={['All', 'Movies', 'Series', 'Recent']} countLabel="liked" empty="Titles you like appear here." action="play" />
     </View>
   );
 }

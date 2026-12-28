@@ -9,7 +9,7 @@ export default function MyList() {
     <View style={ui.page}>
       <Stack.Screen options={{ title: 'My List', headerShown: false }} />
       <ScreenHeader title="My List" />
-      <SavedList listKey="myList" empty="Titles you add to My List appear here." />
+      <SavedList listKey="myList" tabs={['All', 'Movies', 'Series', 'Downloaded']} countLabel="saved" empty="Titles you add to My List appear here." />
     </View>
   );
 }
