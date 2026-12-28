@@ -28,7 +28,7 @@ export const LEGAL: Record<string, { title: string; lines: string[] }> = {
    "Tooliva is not directed at children under 13. We do not knowingly collect their data.",
    "Contact",
    "Use the Contact page",
-   ". [Add the data protection contact details before launch.]"
+   ". [add before launch]"
   ]
  },
  "terms": {
