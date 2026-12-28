@@ -124,7 +124,12 @@ export default function Home() {
         )}
         {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
           <View style={{ paddingHorizontal: 16, gap: 10, marginBottom: 8 }}>
-            <Text style={styles.sectionTitle}>Top Ranked Now</Text>
+            <View style={styles.forYouHead}>
+              <Text style={styles.sectionTitle}>Top Ranked Now</Text>
+              <Pressable onPress={() => router.push('/search')} accessibilityRole="button" accessibilityLabel="All top ranked" style={styles.allLink}>
+                <Text style={styles.refreshText}>All ›</Text>
+              </Pressable>
+            </View>
             {rows[0].titles.slice(0, 3).map((t, idx) => (
               <Pressable key={t.id} style={styles.rankRow} onPress={() => router.push(`/title/${t.id}`)} accessibilityRole="button" accessibilityLabel={`${idx + 1}. ${t.name}`}>
                 <Text style={styles.rankNo}>{idx + 1}</Text>
@@ -166,7 +171,11 @@ export default function Home() {
                 </Pressable>
               </View>
             )}
-            <Rail label={r.label} titles={r.titles} />
+            <Rail
+              label={r.label}
+              titles={r.titles}
+              onAll={r.key === 'for-you' ? () => router.push('/search') : () => router.push({ pathname: '/collection/[id]', params: { id: r.key.slice(1), label: r.label } })}
+            />
             {i > 0 && i % 2 === 0 && <AdBanner />}
           </View>
         ))}
@@ -244,6 +253,7 @@ const styles = StyleSheet.create({
   forYouHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: -4 },
   forYouTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
   refreshPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: colors.line },
+  allLink: { paddingVertical: 4 },
   refreshText: { color: colors.accent, fontSize: 12, fontWeight: '600' },
   dateBox: { width: 56, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cardHigh },
   dateText: { color: colors.accent, fontSize: 12, fontWeight: '800' },

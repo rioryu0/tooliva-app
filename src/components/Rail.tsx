@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
 import { Poster } from './Poster';
@@ -6,11 +6,19 @@ import type { Title } from '../lib/types';
 import { colors } from '../lib/theme';
 
 /** A labelled row of posters that scrolls sideways. */
-export function Rail({ label, titles }: { label: string; titles: Title[] }) {
+export function Rail({ label, titles, onAll }: { label: string; titles: Title[]; onAll?: () => void }) {
   if (titles.length === 0) return null;
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.head}>
+        <Text style={styles.label}>{label}</Text>
+        {onAll ? (
+          <Pressable onPress={onAll} accessibilityRole="button" accessibilityLabel={`All ${label}`} style={styles.all}>
+            <Text style={styles.allText}>All</Text>
+            <Text style={styles.allText}>›</Text>
+          </Pressable>
+        ) : null}
+      </View>
       <FlatList
         horizontal
         data={titles}
@@ -26,6 +34,9 @@ export function Rail({ label, titles }: { label: string; titles: Title[] }) {
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 24 },
-  label: { color: colors.text, fontSize: 18, fontWeight: '700', marginLeft: 16, marginBottom: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: 16, marginBottom: 12 },
+  label: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  all: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  allText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   row: { paddingHorizontal: 16 },
 });
