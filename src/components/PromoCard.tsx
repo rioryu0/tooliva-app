@@ -23,11 +23,7 @@ export function PromoCard({ slot }: { slot: 'home' | 'browse' }) {
   useEffect(() => {
     let alive = true;
     supabase
-      .from('live_ads')
-      .select('id, title, body, link, is_sponsored, image_url, video_url')
-      .eq('slot', slot)
-      .order('id', { ascending: false })
-      .limit(1)
+      .rpc('get_live_ad', { p_slot: slot })
       .then(({ data }) => {
         if (alive) setPromo((data?.[0] as Promo) ?? null);
       });
