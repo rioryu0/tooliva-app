@@ -39,7 +39,38 @@ jobs:
       - name: Create the native Android project
         run: npx expo prebuild --platform android --no-install
 
-      - name: Build the debug APK
+      - name: Sign the release APK with the Tooliva key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/tooliva-release.keystore
+          python3 - <<'PY'
+          import re
+          p = "android/app/build.gradle"
+          s = open(p, encoding="utf8").read()
+          release_cfg = (
+              "        release {\n"
+              "            storeFile file('tooliva-release.keystore')\n"
+              "            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')\n"
+              "            keyAlias System.getenv('ANDROID_KEY_ALIAS')\n"
+              "            keyPassword System.getenv('ANDROID_KEY_PASSWORD')\n"
+              "        }\n"
+          )
+          s2, n1 = re.subn(r"(signingConfigs \{\n)", r"\1" + release_cfg.replace("\\", "\\\\"), s, count=1)
+          i = s2.index("buildTypes {")
+          j = s2.index("release {", i)
+          k = s2.index("signingConfig signingConfigs.debug", j)
+          s3 = s2[:k] + "signingConfig signingConfigs.release" + s2[k + len("signingConfig signingConfigs.debug"):]
+          assert n1 == 1, "signingConfigs block not found"
+          open(p, "w", encoding="utf8").write(s3)
+          print("Release signing patched")
+          PY
+          grep -n "signingConfigs.release" android/app/build.gradle
+
+      - name: Build the release APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
 
