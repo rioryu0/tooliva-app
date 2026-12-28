@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "488150127433",
+    "project_id": "museplayhd-16679",
+    "storage_bucket": "museplayhd-16679.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:488150127433:android:c5ffd03139a2071b1b4098",
+        "android_client_info": {
+          "package_name": "com.tooliva.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1LZe_uEAzreSIO5NVb2GHyL4Kl6qCejU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
