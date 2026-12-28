@@ -1,3 +1,7 @@
+import { useFonts } from 'expo-font';
+import { Alata_400Regular } from '@expo-google-fonts/alata';
+import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
+import { SplineSansMono_500Medium } from '@expo-google-fonts/spline-sans-mono';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
@@ -28,6 +32,15 @@ function Shell() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts({
+    Alata_400Regular,
+    InstrumentSans_400Regular,
+    InstrumentSans_500Medium,
+    InstrumentSans_600SemiBold,
+    InstrumentSans_700Bold,
+    SplineSansMono_500Medium,
+  });
+
   useEffect(() => {
     startAds();
   }, []);
@@ -38,6 +51,8 @@ export default function RootLayout() {
       NavigationBar.setVisibilityAsync('hidden').catch(() => {});
     }
   }, []);
+
+  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>

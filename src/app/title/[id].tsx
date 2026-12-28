@@ -1,6 +1,8 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Text } from '../../components/Text';
+
 import { MaterialIcons } from '@expo/vector-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import Reanimated from 'react-native-reanimated';

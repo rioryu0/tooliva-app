@@ -1,4 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Text } from './Text';
+
 import { DOWNLOAD_NOTE, LEGAL_LINES } from '../lib/legal';
 import { colors } from '../lib/theme';
 

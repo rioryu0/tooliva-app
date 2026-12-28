@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
+
 import Reanimated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { colors } from '../lib/theme';

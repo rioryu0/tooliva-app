@@ -1,6 +1,8 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View, FlatList } from 'react-native';
+import { Alert, Pressable, StyleSheet, View, FlatList } from 'react-native';
+import { Text } from '../../components/Text';
+
 import { Stack, router } from 'expo-router';
 import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, decodeMeta, isVideoName, type ShareMeta } from '../../lib/share';

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, FlatList } from 'react-native';
+import { Pressable, StyleSheet, View, FlatList } from 'react-native';
+import { Text } from '../../components/Text';
+
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, encodeMeta, isVideoName } from '../../lib/share';

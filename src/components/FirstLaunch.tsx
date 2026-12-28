@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
+
 import { alreadyAsked, markAsked, requestNotifications, setupNotificationChannel } from '../lib/notify';
 import { colors } from '../lib/theme';
 

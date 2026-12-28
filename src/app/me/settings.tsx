@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { Text } from '../../components/Text';
+
+import { Stack, router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LegalLines } from '../../components/LegalLines';
 import { ScreenHeader, ui } from '../../components/ScreenHeader';
@@ -99,10 +101,26 @@ export default function Settings() {
         <View style={{ gap: 10 }}>
           <Text style={ui.label}>About</Text>
           <View style={ui.card}>
-            <Link label="Privacy policy" url={`${SITE_URL}/privacy`} />
-            <Link label="Terms" url={`${SITE_URL}/terms`} />
-            <Link label="Copyright" url={`${SITE_URL}/dmca`} />
-            <Link label="Contact" url={`${SITE_URL}/contact`} last />
+            <Pressable style={ui.row} onPress={() => router.push('/me/about')} accessibilityRole="link">
+              <Text style={ui.rowText}>About Tooliva</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
+            <Pressable style={ui.row} onPress={() => router.push('/me/legal/privacy')} accessibilityRole="link">
+              <Text style={ui.rowText}>Privacy and cookies</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
+            <Pressable style={ui.row} onPress={() => router.push('/me/legal/terms')} accessibilityRole="link">
+              <Text style={ui.rowText}>Terms of use</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
+            <Pressable style={ui.row} onPress={() => router.push('/me/legal/copyright')} accessibilityRole="link">
+              <Text style={ui.rowText}>Copyright and takedown</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
+            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={() => router.push('/me/legal/contact')} accessibilityRole="link">
+              <Text style={ui.rowText}>Contact</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
           </View>
           <LegalLines />
         </View>

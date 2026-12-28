@@ -1,5 +1,7 @@
 import { EmptyState } from './EmptyState';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
+import { Text } from './Text';
+
 import { Image } from 'react-native';
 import { router } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';

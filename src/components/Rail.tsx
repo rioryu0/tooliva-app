@@ -1,4 +1,6 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { Text } from './Text';
+
 import { Poster } from './Poster';
 import type { Title } from '../lib/types';
 import { colors } from '../lib/theme';

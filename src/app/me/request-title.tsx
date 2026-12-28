@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Text } from '../../components/Text';
+
 import { Stack } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { sendRequest } from '../../lib/requests';
