@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,14 +19,18 @@ export default function Collections() {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [filter, setFilter] = useState('All');
   const saved = useSavedList('myList');
+  // Pull down to refresh: bumping reloadKey runs the load again.
+  const [reloadKey, setReloadKey] = useState(0);
+  const [pulling, setPulling] = useState(false);
 
   useEffect(() => {
-    if (!isConfigured) { setGroups([]); return; }
+    if (!isConfigured) { setGroups([]); setPulling(false); return; }
     fetchActiveCollections()
       .then((cols) => Promise.all(cols.map(async (c) => ({ key: `c${c.id}`, label: resolveLabel(c.label), titles: await fetchCollectionTitles(c).catch(() => [] as Title[]) }))))
       .then((all) => setGroups(all.filter((g) => g.titles.length > 0)))
-      .catch(() => setGroups([]));
-  }, []);
+      .catch(() => setGroups([]))
+      .finally(() => setPulling(false));
+  }, [reloadKey]);
 
   // Stitch filters: All, Curated (editor collections), My Lists (your saved titles), Rankings.
   const pills = ['All', 'Curated', 'My Lists', 'Rankings'];
@@ -54,7 +58,10 @@ export default function Collections() {
         </ScrollView>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); setReloadKey((k) => k + 1); }} tintColor={colors.accent} colors={[colors.accent]} />}
+      >
         {groups === null && (
           <View style={styles.grid}>
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="48%" height={190} />)}

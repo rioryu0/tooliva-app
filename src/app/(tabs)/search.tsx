@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../../components/Text';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -58,15 +58,18 @@ export default function Search() {
     AsyncStorage.removeItem(RECENT_KEY).catch(() => {});
   };
 
+  // Pull down to refresh the suggestions and newest lists.
+  const [pulling, setPulling] = useState(false);
   const loadForYou = () => {
     if (!isConfigured) return;
     fetchPopular(12).then(setForYou).catch(() => {});
   };
-
-  useEffect(() => {
+  const loadAll = () => {
     loadForYou();
-    fetchNewest(8).then(setNewest).catch(() => {});
-  }, []);
+    fetchNewest(8).then(setNewest).catch(() => {}).finally(() => setPulling(false));
+  };
+
+  useEffect(() => { loadAll(); }, []);
 
   const runSearch = (term: string, save = false) => {
     if (save) remember(term);
@@ -127,7 +130,10 @@ export default function Search() {
         })}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); loadAll(); }} tintColor={colors.accent} colors={[colors.accent]} />}
+      >
         <PromoCard slot="browse" />
         {typing ? (
           <View style={styles.section}>
