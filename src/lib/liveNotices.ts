@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import { supabase } from './supabase';
 import { openNotificationLink } from './push';
 
-type Notice = { audience: string; message: string; link: string | null };
+type Notice = { audience: string; kind?: string; message: string; link: string | null };
 
 /**
  * Shows a pop-up the moment a new notice is saved for this phone.
@@ -14,7 +14,8 @@ export function listenForLiveNotices(): () => void {
     .channel('app-live-notices')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
       const n = payload.new as Notice;
-      if (!n || n.audience === 'admins' || !n.message) return;
+      // Newsletters already arrive as a phone push, so skip the pop-up to avoid showing them twice.
+      if (!n || n.audience === 'admins' || n.kind === 'newsletter' || !n.message) return;
       if (n.link) {
         Alert.alert('MusePlay', n.message, [
           { text: 'Later', style: 'cancel' },
