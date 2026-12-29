@@ -14,7 +14,7 @@
       "backgroundColor": "#0d0f14"
     },
     "android": {
-      "package": "com.tooliva.app",
+      "package": "one.museplay.app",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
