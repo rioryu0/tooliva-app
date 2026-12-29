@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
@@ -6,13 +7,13 @@ import type { Title } from '../lib/types';
 import { colors } from '../lib/theme';
 
 /** A labelled row of posters that scrolls sideways. */
-export function Rail({ label, titles, onAll }: { label: string; titles: Title[]; onAll?: () => void }) {
+export function Rail({ label, titles, onAll, action }: { label: string; titles: Title[]; onAll?: () => void; action?: ReactNode }) {
   if (titles.length === 0) return null;
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
         <Text style={styles.label}>{label}</Text>
-        {onAll ? (
+        {action ? action : onAll ? (
           <Pressable onPress={onAll} accessibilityRole="button" accessibilityLabel={`All ${label}`} style={styles.all}>
             <Text style={styles.allText}>All</Text>
             <Text style={styles.allText}>›</Text>

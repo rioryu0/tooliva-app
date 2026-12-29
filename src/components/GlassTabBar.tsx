@@ -52,7 +52,7 @@ export function GlassTabBar({ state, descriptors, navigateToTab }: Props) {
         }}
         style={styles.tab}
       >
-        <MaterialCommunityIcons name={focused ? ICONS[route.name]?.on : ICONS[route.name]?.off ?? 'circle-outline'} size={22} color={focused ? colors.accent : colors.muted} />
+        <MaterialCommunityIcons name={focused ? ICONS[route.name]?.on : ICONS[route.name]?.off ?? 'circle-outline'} size={26} color={focused ? colors.accent : colors.text} />
         <Text style={[styles.label, focused && styles.labelOn]}>{label}</Text>
       </Pressable>
     );
@@ -83,7 +83,7 @@ export function GlassTabBar({ state, descriptors, navigateToTab }: Props) {
           style={styles.centre}
         >
           <View style={[styles.circle, centreFocused && styles.circleOn]}>
-            <MaterialCommunityIcons name={centreFocused ? 'view-grid' : 'view-grid-outline'} size={22} color={centreFocused ? colors.onAccent : colors.text} />
+            <MaterialCommunityIcons name={centreFocused ? 'view-grid' : 'view-grid-outline'} size={26} color={centreFocused ? colors.onAccent : colors.text} />
           </View>
           <Text style={[styles.label, centreFocused && styles.labelOn]}>{centreLabel}</Text>
         </Pressable>
@@ -129,6 +129,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   circleOn: { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.5)' },
-  label: { color: colors.muted, fontSize: 12, fontWeight: '500' },
+  label: { color: colors.text, fontSize: 12, fontWeight: '600' },
   labelOn: { color: colors.accent, fontWeight: '600' },
 });

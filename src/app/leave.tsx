@@ -52,7 +52,7 @@ export default function Leave() {
         <Text style={styles.barTitle}>External handoff</Text>
         <MaterialIcons name="open-in-new" size={20} color={colors.muted} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}>
         <Text style={styles.headline}>You're leaving Tooliva for {provider}</Text>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{title}</Text>

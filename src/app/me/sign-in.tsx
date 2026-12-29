@@ -40,9 +40,9 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
-    <ScrollView style={styles.wrap} contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.wrap} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: 'Sign in', headerShown: false }} />
-      <View style={styles.topBar}>
+      <View style={[styles.topBar, { position: 'absolute', top: 8, left: 16, zIndex: 1 }]}>
         <Pressable style={styles.back} onPress={() => (step === 'password' ? setStep('email') : router.back())} accessibilityRole="button" accessibilityLabel="Back">
           <MaterialIcons name="arrow-back" size={20} color={colors.text} />
         </Pressable>

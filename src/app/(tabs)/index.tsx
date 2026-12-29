@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,11 +28,14 @@ export default function Home() {
   const [chip, setChip] = useState('Trending');
   const [upcoming, setUpcoming] = useState<Title[]>([]);
   const [catTitles, setCatTitles] = useState<Title[] | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [pulling, setPulling] = useState(false);
 
   // Stitch "Refresh": fetches a new For you list without reloading the page.
   async function refreshForYou() {
     try {
-      const forYou = await fetchPopular(20);
+      const pool = await fetchPopular(60);
+      const forYou = [...pool].sort(() => Math.random() - 0.5).slice(0, 20);
       setRows((prev) => (prev ? [{ key: 'for-you', label: 'For you', titles: forYou }, ...prev.filter((r) => r.key !== 'for-you')] : prev));
     } catch { /* keep the current list */ }
   }
@@ -51,12 +54,14 @@ export default function Home() {
         );
         const tmdbRows = await fetchTmdbRows().catch(() => []);
         setRows([{ key: 'for-you', label: 'For you', titles: forYou }, ...colRows.filter((r) => r.titles.length > 0), ...tmdbRows]);
+        setPulling(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load titles.');
         setRows([]);
+        setPulling(false);
       }
     })();
-  }, []);
+  }, [reloadKey]);
 
   // A chip shows only once a collection with a matching name exists. Trending always shows.
   const chipList = useMemo(() => {
@@ -120,7 +125,10 @@ export default function Home() {
         })}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => { setPulling(true); setReloadKey((k) => k + 1); }} tintColor={colors.accent} colors={[colors.accent]} />}
+      >
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {shown === null && (
           <View style={{ padding: 16, gap: 18 }}>
@@ -178,19 +186,16 @@ export default function Home() {
         )}
         {shown?.map((r, i) => (
           <View key={r.key}>
-            {r.key === 'for-you' && (
-              <View style={styles.forYouHead}>
-                <Text style={styles.forYouTitle}>For you</Text>
+            <Rail
+              label={r.label}
+              titles={r.titles}
+              onAll={r.key === 'for-you' ? undefined : () => router.push({ pathname: '/collection/[id]', params: { id: r.key.slice(1), label: r.label } })}
+              action={r.key === 'for-you' ? (
                 <Pressable onPress={refreshForYou} style={styles.refreshPill} accessibilityRole="button" accessibilityLabel="Refresh For you">
                   <MaterialIcons name="refresh" size={15} color={colors.accent} />
                   <Text style={styles.refreshText}>Refresh</Text>
                 </Pressable>
-              </View>
-            )}
-            <Rail
-              label={r.label}
-              titles={r.titles}
-              onAll={r.key === 'for-you' ? () => router.push('/search') : () => router.push({ pathname: '/collection/[id]', params: { id: r.key.slice(1), label: r.label } })}
+              ) : undefined}
             />
             {i > 0 && i % 2 === 0 && <AdBanner />}
           </View>

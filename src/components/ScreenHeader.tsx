@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
@@ -8,8 +9,10 @@ import { colors } from '../lib/theme';
 
 /** Stitch page header: round back button, headline title, optional action on the right. */
 export function ScreenHeader({ title, right, onBack }: { title: string; right?: ReactNode; onBack?: () => void }) {
+  // Keep the header clear of the phone's status bar (clock, battery).
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { paddingTop: insets.top + 8 }]}>
       <View style={styles.left}>
         <Pressable style={styles.back} onPress={onBack ?? (() => router.back())} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}>
           <MaterialIcons name="arrow-back" size={20} color={colors.text} />

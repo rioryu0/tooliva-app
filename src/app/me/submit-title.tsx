@@ -92,7 +92,7 @@ export default function SubmitTitle() {
       <ScreenHeader title="Submit a title" />
 
       {signedIn === false && (
-        <View style={{ padding: 24, gap: 14, alignItems: 'center', marginTop: 20 }}>
+        <View style={{ flex: 1, padding: 24, gap: 14, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: colors.text, fontSize: 16, textAlign: 'center' }}>Sign in to submit a title.</Text>
           <Pressable onPress={() => router.push('/me/sign-in')} accessibilityRole="button" style={ui.primaryWrap}>
             <LinearGradient colors={[colors.accent, colors.accentDeep]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[ui.primary, { paddingHorizontal: 28 }]}>
