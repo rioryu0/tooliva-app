@@ -2,11 +2,19 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zffvmuvwwyhynkurfmva.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Gl9CnsrjALT2Dsxzm6y9LQ_XLiPTDrh"
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://zffvmuvwwyhynkurfmva.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Gl9CnsrjALT2Dsxzm6y9LQ_XLiPTDrh"
+      },
       "android": {
         "buildType": "app-bundle"
       }
