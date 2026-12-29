@@ -145,6 +145,10 @@ export default function Settings() {
               <Text style={ui.rowText}>About MusePlay</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
+            <Pressable style={ui.row} onPress={() => router.push('/me/advertise')} accessibilityRole="link">
+              <Text style={ui.rowText}>Advertise with us</Text>
+              <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
+            </Pressable>
             <Pressable style={ui.row} onPress={() => router.push('/me/legal/privacy')} accessibilityRole="link">
               <Text style={ui.rowText}>Privacy policy</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
