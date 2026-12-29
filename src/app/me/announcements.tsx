@@ -26,6 +26,7 @@ export default function Announcements() {
   };
   const unread = !!text && seen !== text;
 
+  // Load once, then stay live: when the admin saves a new announcement it appears here straight away.
   useEffect(() => {
     supabase
       .from('site_settings')
@@ -33,6 +34,17 @@ export default function Announcements() {
       .eq('key', 'announcement')
       .maybeSingle()
       .then(({ data }) => setText((data?.value ?? '').trim()));
+
+    const channel = supabase
+      .channel('app-announcement')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings', filter: 'key=eq.announcement' }, (payload) => {
+        const row = payload.new as { value?: string } | undefined;
+        if (row && 'value' in row) setText((row.value ?? '').trim());
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   return (
