@@ -47,7 +47,7 @@ export async function withSize(item: LocalVideo): Promise<LocalVideo> {
   }
 }
 
-/** Videos inside the folder the user picked for Tooliva. Files moved there show up here, even if the phone has not indexed them. */
+/** Videos inside the folder the user picked for MusePlay. Files moved there show up here, even if the phone has not indexed them. */
 export async function listFolderVideos(): Promise<LocalVideo[]> {
   const uri = await getReceiveDir();
   if (!uri) return [];

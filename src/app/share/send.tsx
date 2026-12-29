@@ -128,7 +128,7 @@ export default function Send() {
 
         <View style={styles.note}>
           <MaterialIcons name="system-update" size={18} color={colors.muted} />
-          <Text style={styles.noteText}>Receiver doesn't have Tooliva? Get the app from the website.</Text>
+          <Text style={styles.noteText}>Receiver doesn't have MusePlay? Get the app from the website.</Text>
         </View>
         <Pressable onPress={() => openExternal(`${SITE_URL}/downloads`)} accessibilityRole="button" style={styles.pillGhost}>
           <MaterialIcons name="qr-code-2" size={18} color={colors.text} />

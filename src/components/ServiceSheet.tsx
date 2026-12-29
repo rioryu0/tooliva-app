@@ -54,7 +54,7 @@ export function ServiceSheet({ visible, heading, items, onClose, onPick }: { vis
             {it.detail ? <Text style={styles.detail}>{it.detail}</Text> : null}
           </Pressable>
         ))}
-        <Text style={styles.note}>Each service opens in its own page or app. Tooliva doesn't host, stream or download any video.</Text>
+        <Text style={styles.note}>Each service opens in its own page or app. MusePlay doesn't host, stream or download any video.</Text>
       </Animated.View>
     </Modal>
   );

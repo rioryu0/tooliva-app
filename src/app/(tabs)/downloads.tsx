@@ -135,7 +135,7 @@ export default function Downloads() {
 
       {folder === null && videos !== null && (
         <View style={styles.box}>
-          <Text style={styles.muted}>Pick the download folder. Tooliva lists every video inside it. It only reads the list and never uploads or copies the files.</Text>
+          <Text style={styles.muted}>Pick the download folder. MusePlay lists every video inside it. It only reads the list and never uploads or copies the files.</Text>
           <Pressable style={styles.btn} onPress={chooseFolder} accessibilityRole="button">
             <Text style={styles.btnText}>Choose download folder</Text>
           </Pressable>

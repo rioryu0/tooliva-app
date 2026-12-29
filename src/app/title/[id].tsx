@@ -75,7 +75,7 @@ export default function TitlePage() {
   // Shares the title's public page on the website. It never shares a video.
   function onShare() {
     if (!title) return;
-    Share.share({ message: `${title.name} on Tooliva: ${SITE_URL}/title/${title.id}` }).catch(() => {});
+    Share.share({ message: `${title.name} on MusePlay: ${SITE_URL}/title/${title.id}` }).catch(() => {});
   }
 
   // The website's leaving page makes the link, which expires after 30 minutes.

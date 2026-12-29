@@ -10,7 +10,7 @@ import { colors } from '../../lib/theme';
 import { PAIR_PREFIX, setScannedPairCode } from '../../lib/pair';
 import { openExternal } from '../../lib/open';
 
-/** Scans a QR code. Tooliva links open in the app; other codes are shown as text. Nothing is sent anywhere. */
+/** Scans a QR code. MusePlay links open in the app; other codes are shown as text. Nothing is sent anywhere. */
 export default function Scan() {
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -38,7 +38,7 @@ export default function Scan() {
     return (
       <View style={styles.wrap}>
         <Stack.Screen options={{ title: 'Scan a code' }} />
-        <Text style={styles.text}>Tooliva needs the camera to scan a code.</Text>
+        <Text style={styles.text}>MusePlay needs the camera to scan a code.</Text>
         <Pressable style={styles.btn} onPress={requestPermission} accessibilityRole="button">
           <Text style={styles.btnText}>Allow camera</Text>
         </Pressable>

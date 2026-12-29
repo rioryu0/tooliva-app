@@ -142,7 +142,7 @@ export default function Settings() {
           <Text style={ui.label}>About</Text>
           <View style={ui.card}>
             <Pressable style={ui.row} onPress={() => router.push('/me/about')} accessibilityRole="link">
-              <Text style={ui.rowText}>About Tooliva</Text>
+              <Text style={ui.rowText}>About MusePlay</Text>
               <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
             </Pressable>
             <Pressable style={ui.row} onPress={() => router.push('/me/legal/privacy')} accessibilityRole="link">

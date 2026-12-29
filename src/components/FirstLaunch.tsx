@@ -26,7 +26,7 @@ export function FirstLaunch() {
         <View style={styles.card}>
           <Text style={styles.title}>Get told about new titles?</Text>
           <Text style={styles.body}>
-            Tooliva can send you a message when titles you follow come out or when a collection changes. You can turn this off any time in Settings.
+            MusePlay can send you a message when titles you follow come out or when a collection changes. You can turn this off any time in Settings.
           </Text>
           <Pressable style={styles.primary} onPress={() => answer(true)} accessibilityRole="button">
             <Text style={styles.primaryText}>Allow notifications</Text>

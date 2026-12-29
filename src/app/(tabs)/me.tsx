@@ -83,7 +83,7 @@ export default function Me() {
               <MaterialIcons name="campaign" size={18} color={colors.accent} />
               <Text style={styles.subhead}>Announcements</Text>
             </View>
-            <Text style={styles.muted} numberOfLines={3}>{announcement ?? "See what's new in Tooliva."}</Text>
+            <Text style={styles.muted} numberOfLines={3}>{announcement ?? "See what's new in MusePlay."}</Text>
           </View>
           <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
         </Pressable>
@@ -115,7 +115,7 @@ export default function Me() {
         <View style={styles.group}>
           {group2.map((r) => <GroupRow key={r.to} row={r} />)}
           {email ? (
-            <Pressable style={styles.groupRow} onPress={() => Alert.alert('Sign out', 'Sign out of Tooliva?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => onSignOut() }])} accessibilityRole="button">
+            <Pressable style={styles.groupRow} onPress={() => Alert.alert('Sign out', 'Sign out of MusePlay?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Sign out', style: 'destructive', onPress: () => onSignOut() }])} accessibilityRole="button">
               <View style={styles.rowGap}>
                 <MaterialIcons name="logout" size={20} color={colors.danger} />
                 <Text style={[styles.groupText, { color: colors.danger }]}>Sign out</Text>

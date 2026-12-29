@@ -16,12 +16,12 @@ export function listenForLiveNotices(): () => void {
       const n = payload.new as Notice;
       if (!n || n.audience === 'admins' || !n.message) return;
       if (n.link) {
-        Alert.alert('Tooliva', n.message, [
+        Alert.alert('MusePlay', n.message, [
           { text: 'Later', style: 'cancel' },
           { text: 'Open', onPress: () => openNotificationLink(n.link) },
         ]);
       } else {
-        Alert.alert('Tooliva', n.message);
+        Alert.alert('MusePlay', n.message);
       }
     })
     .subscribe();

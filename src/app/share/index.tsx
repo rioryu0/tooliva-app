@@ -9,12 +9,12 @@ import { askVideoPermission, checkVideoPermission, listFolderVideos, listLocalVi
 import { formatSize, type LocalVideo } from '../../lib/format';
 import { colors } from '../../lib/theme';
 
-type Tab = 'Tooliva' | 'Local files' | 'Received';
-const TABS: Tab[] = ['Tooliva', 'Local files', 'Received'];
+type Tab = 'MusePlay' | 'Local files' | 'Received';
+const TABS: Tab[] = ['MusePlay', 'Local files', 'Received'];
 
 /** Stitch Transfer: three tabs, a list of videos with a check to select, and Send and Receive pills at the bottom. Wi-Fi only. */
 export default function Transfer() {
-  const [tab, setTab] = useState<Tab>('Tooliva');
+  const [tab, setTab] = useState<Tab>('MusePlay');
   const [items, setItems] = useState<LocalVideo[] | null>(null);
   const [needsPermission, setNeedsPermission] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -89,7 +89,7 @@ export default function Transfer() {
         {needsPermission && (
           <Pressable onPress={allowVideos} accessibilityRole="button" style={styles.card}>
             <Text style={styles.cardTitle}>Allow access to your videos</Text>
-            <Text style={styles.muted}>Tooliva needs this to list the videos on your phone. Tap to allow.</Text>
+            <Text style={styles.muted}>MusePlay needs this to list the videos on your phone. Tap to allow.</Text>
           </Pressable>
         )}
         {items !== null && items.length === 0 && !needsPermission && (

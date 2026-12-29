@@ -73,7 +73,7 @@ export default function CollectionPage() {
               <Text style={styles.badgeMono}>{all.length} titles</Text>
             </View>
           </View>
-          <Text style={styles.heroBody}>Titles curated by Tooliva editors.</Text>
+          <Text style={styles.heroBody}>Titles curated by MusePlay editors.</Text>
           <View style={styles.heroButtons}>
             <Pressable style={styles.btnPrimary} accessibilityRole="button">
               <MaterialIcons name="bookmark" size={18} color={colors.onAccent} />

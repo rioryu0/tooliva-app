@@ -8,21 +8,21 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../lib/theme';
 
 const FAQ = [
-  { q: 'Do you host or stream films?', a: 'No. Tooliva is a discovery guide only. When you tap Watch or Download, we send you to the licensed third-party service that carries the title.' },
+  { q: 'Do you host or stream films?', a: 'No. MusePlay is a discovery guide only. When you tap Watch or Download, we send you to the licensed third-party service that carries the title.' },
   { q: 'How long do watch links last?', a: 'Outbound watch and download handoff links stay active for 30 minutes before refreshing automatically.' },
   { q: 'Can I submit a title?', a: 'Yes. Anyone with an account can suggest a film or series with licensed watch links for editorial review.' },
 ];
 
-/** Stitch "About Tooliva": the intro, how titles are chosen, common questions, and a submit button. */
+/** Stitch "About MusePlay": the intro, how titles are chosen, common questions, and a submit button. */
 export default function About() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScreenHeader title="About Tooliva" />
+      <ScreenHeader title="About MusePlay" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.body}>
-          Tooliva is a guide to films and series. We list each title with its basic details and send you to the licensed services that carry it. We never host, stream or download video.
+          MusePlay is a guide to films and series. We list each title with its basic details and send you to the licensed services that carry it. We never host, stream or download video.
         </Text>
 
         <Text style={styles.sectionTitle}>How titles are chosen</Text>

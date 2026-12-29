@@ -53,12 +53,12 @@ export default function Leave() {
         <MaterialIcons name="open-in-new" size={20} color={colors.muted} />
       </View>
       <ScrollView contentContainerStyle={[styles.content, { flexGrow: 1, justifyContent: 'center' }]}>
-        <Text style={styles.headline}>You're leaving Tooliva for {provider}</Text>
+        <Text style={styles.headline}>You're leaving MusePlay for {provider}</Text>
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{title}</Text>
           {ep ? <Text style={styles.epText}>{ep}</Text> : null}
           <Text style={styles.body}>
-            {kind === 'download' ? 'This opens the download page' : 'This opens the licensed page'} on {provider} in a Chrome window. Tooliva doesn't host, stream or download any video.
+            {kind === 'download' ? 'This opens the download page' : 'This opens the licensed page'} on {provider} in a Chrome window. MusePlay doesn't host, stream or download any video.
           </Text>
           {kind === 'download' ? <Text style={styles.body}>Downloads are provided by each service in its own app.</Text> : null}
         </View>
@@ -74,7 +74,7 @@ export default function Leave() {
           <Text style={styles.secondaryText}>Back to details</Text>
         </Pressable>
 
-        <Text style={styles.footnote}>Third-party terms and privacy policies apply once you leave Tooliva.</Text>
+        <Text style={styles.footnote}>Third-party terms and privacy policies apply once you leave MusePlay.</Text>
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
     </SafeAreaView>
