@@ -7,12 +7,14 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Skeleton } from '../../components/Skeleton';
 import { Rail } from '../../components/Rail';
-import { fetchPopular, fetchUpcoming } from '../../lib/titles';
+import { fetchFeatured, fetchPopular, fetchUpcoming } from '../../lib/titles';
+import { FeaturedCarousel } from '../../components/FeaturedCarousel';
 import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../../lib/collections';
 import { isConfigured } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import { AdBanner } from '../../components/AdBanner';
 import { PromoCard } from '../../components/PromoCard';
+import { RotatingText } from '../../components/RotatingText';
 import type { Title } from '../../lib/types';
 import { CATEGORIES, fetchCategory } from '../../lib/categories';
 import { fetchTmdbRows } from '../../lib/tmdbLists';
@@ -28,6 +30,7 @@ export default function Home() {
   const [chip, setChip] = useState('Trending');
   const [upcoming, setUpcoming] = useState<Title[]>([]);
   const [catTitles, setCatTitles] = useState<Title[] | null>(null);
+  const [featured, setFeatured] = useState<Title[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const [pulling, setPulling] = useState(false);
 
@@ -40,7 +43,7 @@ export default function Home() {
     } catch { /* keep the current list */ }
   }
 
-  useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); }, []);
+  useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); fetchFeatured(10).then(setFeatured).catch(() => {}); }, []);
 
   useEffect(() => {
     if (!isConfigured) { setRows([]); return; }
@@ -67,6 +70,13 @@ export default function Home() {
   const chipList = useMemo(() => {
     return CHIPS;
   }, []);
+
+  // Search bar hints: names from the top of the home page, sliding in one at a time.
+  const searchHints = useMemo(() => {
+    const names = (rows ?? []).flatMap((r) => r.titles.slice(0, 4).map((t) => t.name));
+    const unique = [...new Set(names)].slice(0, 8);
+    return (unique.length ? unique : ['Obsidian Odyssey', 'Dune']).map((n) => `Search ${n}…`);
+  }, [rows]);
 
   // Category chips (Hollywood, Bollywood, ...) load their own titles.
   const activeCategory = CATEGORIES.find((c) => c.label === chip) ?? null;
@@ -96,7 +106,7 @@ export default function Home() {
         <Pressable style={styles.searchPill} onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search titles">
           <View style={styles.searchLeft}>
             <MaterialIcons name="search" size={18} color={colors.muted} />
-            <Text style={styles.searchText} numberOfLines={1}>Search Obsidian Odyssey, Dune…</Text>
+            <RotatingText items={searchHints} style={styles.searchText} />
           </View>
           <Text style={styles.searchAction}>Search</Text>
         </Pressable>
@@ -144,7 +154,7 @@ export default function Home() {
         )}
         <PromoCard slot="home" />
         {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
-          <Hero title={rows[0].titles[0]} />
+          <FeaturedCarousel titles={featured.length ? featured : rows[0].titles.slice(0, 10)} />
         )}
         {chip === 'Trending' && rows && rows[0] && rows[0].titles.length > 0 && (
           <View style={{ paddingHorizontal: 16, gap: 10, marginBottom: 8 }}>

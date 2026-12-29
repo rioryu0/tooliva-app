@@ -122,7 +122,7 @@ export default function Downloads() {
         </View>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.sorts}>
+      <View style={styles.sorts}>
         {SORTS.map((s) => {
           const on = sort === s.key;
           return (
@@ -131,7 +131,7 @@ export default function Downloads() {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       {folder === null && videos !== null && (
         <View style={styles.box}>
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   mono: { color: colors.accent, fontSize: 12, fontVariant: ['tabular-nums'] },
   bar: { height: 6, borderRadius: 3, backgroundColor: colors.cardHighest, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 3 },
-  sorts: { paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
+  sorts: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingVertical: 12, gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, backgroundColor: colors.cardHigh, borderWidth: 1, borderColor: 'rgba(44,49,58,0.6)' },
   chipOn: { backgroundColor: colors.accent, borderColor: 'transparent' },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: '600' },

@@ -60,3 +60,10 @@ export async function fetchUpcoming(limit = 5): Promise<Title[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as Title[];
 }
+
+/** Titles marked "featured" on the website, for the swipeable banner on the home page. */
+export async function fetchFeatured(limit = 10): Promise<Title[]> {
+  const { data, error } = await published().eq('featured', true).order('created_at', { ascending: false }).limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Title[];
+}

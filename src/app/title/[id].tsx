@@ -127,7 +127,7 @@ export default function TitlePage() {
             originWhitelist={['*']}
             source={{
               baseUrl: SITE_URL,
-              html: `<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" style="border:0" src="https://www.youtube.com/embed/${title.trailer_key.replace(/[^A-Za-z0-9_-]/g, '')}?playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></body></html>`,
+              html: `<html><body style="margin:0;background:#000"><iframe width="100%" height="100%" style="border:0" src="https://www.youtube.com/embed/${title.trailer_key.replace(/[^A-Za-z0-9_-]/g, '')}?autoplay=1&mute=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></body></html>`,
             }}
             allowsFullscreenVideo
             allowsInlineMediaPlayback

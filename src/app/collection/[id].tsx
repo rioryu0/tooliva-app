@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from '../../components/Text';
 import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../../lib/collections';
 import { colors } from '../../lib/theme';
+import { SITE_URL } from '../../lib/config';
 import type { Title } from '../../lib/types';
 
 type Filter = 'All' | 'Films' | 'Series' | 'Top Rated';
@@ -52,8 +53,13 @@ export default function CollectionPage() {
           </Pressable>
           <Text style={styles.headline} numberOfLines={1}>{name}</Text>
         </View>
-        <Pressable style={styles.round} accessibilityRole="button" accessibilityLabel="Share collection">
-          <MaterialIcons name="ios-share" size={18} color={colors.text} />
+        <Pressable
+          style={styles.round}
+          accessibilityRole="button"
+          accessibilityLabel="Share collection"
+          onPress={() => Share.share({ message: `${label ?? 'A collection'} on MusePlay: ${SITE_URL}/collections` }).catch(() => {})}
+        >
+          <MaterialIcons name="share" size={18} color={colors.text} />
         </Pressable>
       </View>
 

@@ -3,7 +3,7 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-nat
 import { Text } from '../../components/Text';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
@@ -29,14 +29,21 @@ export default function Me() {
       .then(({ data }) => setAnnouncement((data?.value ?? '').trim() || null));
   }, []);
 
-  useEffect(() => {
-    supabase.auth.getSession().then(async ({ data }) => {
-      setEmail(data.session?.user.email ?? null);
-      if (!data.session) return;
-      const { data: p } = await supabase.from('profiles').select('user_number').eq('user_id', data.session.user.id).maybeSingle();
-      setUserNumber(p?.user_number ?? null);
-    });
-  }, []);
+  // Re-read the account every time this screen is shown, and whenever the user signs in or out.
+  useFocusEffect(
+    useCallback(() => {
+      const load = async () => {
+        const { data } = await supabase.auth.getSession();
+        setEmail(data.session?.user.email ?? null);
+        if (!data.session) { setUserNumber(null); return; }
+        const { data: p } = await supabase.from('profiles').select('user_number').eq('user_id', data.session.user.id).maybeSingle();
+        setUserNumber(p?.user_number ?? null);
+      };
+      load();
+      const { data: sub } = supabase.auth.onAuthStateChange(() => { load(); });
+      return () => { sub.subscription.unsubscribe(); };
+    }, []),
+  );
 
   const group1: Row[] = [
     { label: 'My List', icon: 'bookmark', to: '/me/my-list' },

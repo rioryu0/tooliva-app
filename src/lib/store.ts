@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 
 /** My List, My Likes and Watch History are kept on the phone. Titles are saved as small records so the lists work offline. */
 export type Saved = { id: string; name: string; poster_url: string | null; kind: 'movie' | 'tv'; at: number };
@@ -30,10 +31,13 @@ export async function addToHistory(item: Omit<Saved, 'at'>) {
 /** Reads one saved list and keeps it up to date. */
 export function useSavedList(key: ListKey) {
   const [items, setItems] = useState<Saved[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    readList(key).then((v) => alive && setItems(v));
-    return () => { alive = false; };
-  }, [key]);
+  // Reload every time the screen is shown, so titles watched since the last visit appear.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      readList(key).then((v) => alive && setItems(v));
+      return () => { alive = false; };
+    }, [key]),
+  );
   return items;
 }
