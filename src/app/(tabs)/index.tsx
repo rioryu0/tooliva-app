@@ -14,17 +14,20 @@ import { colors } from '../../lib/theme';
 import { AdBanner } from '../../components/AdBanner';
 import { PromoCard } from '../../components/PromoCard';
 import type { Title } from '../../lib/types';
+import { CATEGORIES, fetchCategory } from '../../lib/categories';
+import { fetchTmdbRows } from '../../lib/tmdbLists';
 
 type Row = { key: string; label: string; titles: Title[] };
 
 /** Category chips from the Stitch Home screen. "Trending" shows every row; the others show rows with a matching name. */
-const CHIPS = ['LIVE', 'Trending', 'Nollywood', 'Movie', 'TV', 'Anime', 'K-Drama'];
+const CHIPS = ['LIVE', 'Trending', 'Movie', 'TV', ...CATEGORIES.map((c) => c.label)];
 
 export default function Home() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
   const [chip, setChip] = useState('Trending');
   const [upcoming, setUpcoming] = useState<Title[]>([]);
+  const [catTitles, setCatTitles] = useState<Title[] | null>(null);
 
   // Stitch "Refresh": fetches a new For you list without reloading the page.
   async function refreshForYou() {
@@ -46,7 +49,8 @@ export default function Home() {
         const colRows = await Promise.all(
           cols.map(async (c) => ({ key: `c${c.id}`, label: resolveLabel(c.label), titles: await fetchCollectionTitles(c).catch(() => [] as Title[]) })),
         );
-        setRows([{ key: 'for-you', label: 'For you', titles: forYou }, ...colRows.filter((r) => r.titles.length > 0)]);
+        const tmdbRows = await fetchTmdbRows().catch(() => []);
+        setRows([{ key: 'for-you', label: 'For you', titles: forYou }, ...colRows.filter((r) => r.titles.length > 0), ...tmdbRows]);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not load titles.');
         setRows([]);
@@ -56,12 +60,22 @@ export default function Home() {
 
   // A chip shows only once a collection with a matching name exists. Trending always shows.
   const chipList = useMemo(() => {
-    const matched = CHIPS.filter((c) => c === 'Trending' || (rows ?? []).some((r) => r.label.toLowerCase().includes(c.toLowerCase())));
-    return matched;
-  }, [rows]);
+    return CHIPS;
+  }, []);
+
+  // Category chips (Hollywood, Bollywood, ...) load their own titles.
+  const activeCategory = CATEGORIES.find((c) => c.label === chip) ?? null;
+  useEffect(() => {
+    if (!activeCategory) { setCatTitles(null); return; }
+    let alive = true;
+    setCatTitles(null);
+    fetchCategory(activeCategory).then((t) => { if (alive) setCatTitles(t); }).catch(() => { if (alive) setCatTitles([]); });
+    return () => { alive = false; };
+  }, [chip]);
 
   const shown = useMemo(() => {
     if (!rows) return null;
+    if (CATEGORIES.some((c) => c.label === chip)) return [];
     if (chip === 'Trending' || chip === 'LIVE') return rows;
     const want = chip.toLowerCase();
     return rows.filter((r) => r.label.toLowerCase().includes(want));
@@ -181,7 +195,9 @@ export default function Home() {
             {i > 0 && i % 2 === 0 && <AdBanner />}
           </View>
         ))}
-        {shown && shown.length === 0 && !error && <Text style={styles.muted}>Nothing in {chip} yet.</Text>}
+        {activeCategory && catTitles && catTitles.length > 0 && <Rail label={activeCategory.label} titles={catTitles} />}
+        {activeCategory && catTitles && catTitles.length === 0 && <Text style={styles.muted}>No {activeCategory.label} titles yet.</Text>}
+        {shown && shown.length === 0 && !error && !activeCategory && <Text style={styles.muted}>Nothing in {chip} yet.</Text>}
         {rows && rows.length === 0 && !error && <Text style={styles.muted}>Nothing here yet.</Text>}
         <View style={{ height: 40 }} />
       </ScrollView>
