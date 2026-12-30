@@ -17,15 +17,13 @@ export function FirstLaunch() {
     alreadyAsked().then((done) => setShow(!done));
   }, []);
 
+  // Asks for everything the app uses, whichever button is tapped: notifications, video files, and the camera.
   async function answer(allow: boolean) {
     setShow(false);
     await markAsked();
-    if (allow) {
-      // Ask for everything the app uses in one go: notifications, video files, and the camera for scanning codes.
-      await requestNotifications().catch(() => false);
-      await askVideoPermission().catch(() => 'denied');
-      await requestCamera().catch(() => null);
-    }
+    await requestNotifications().catch(() => false);
+    await askVideoPermission().catch(() => 'denied');
+    await requestCamera().catch(() => null);
   }
 
   return (
