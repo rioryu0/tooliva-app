@@ -13,6 +13,7 @@ import { setMini } from '../lib/miniplayer';
 import { useKeepAwake } from 'expo-keep-awake';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Brightness from 'expo-brightness';
+import { File, Paths } from 'expo-file-system';
 import { listFolderVideos } from '../lib/local';
 import * as MediaLibrary from 'expo-media-library';
 import type { LocalVideo } from '../lib/format';
@@ -55,9 +56,24 @@ export default function Player() {
   });
   useEffect(() => {
     if (!playUri) return;
-    player.replace(playUri);
-    if (t) player.currentTime = Number(t) || 0;
-    player.play();
+    let cancelled = false;
+    (async () => {
+      let src = playUri;
+      // Folder videos are content:// links that the player can't open. Copy them into the app cache first.
+      if (playUri.startsWith('content:')) {
+        try {
+          const dest = new File(Paths.cache, 'tooliva-play.mp4');
+          if (dest.exists) dest.delete();
+          new File(playUri).copy(dest);
+          src = dest.uri;
+        } catch {}
+      }
+      if (cancelled) return;
+      player.replace(src);
+      if (t) player.currentTime = Number(t) || 0;
+      player.play();
+    })();
+    return () => { cancelled = true; };
   }, [playUri, player]);
 
   const [speedIndex, setSpeedIndex] = useState(1);
@@ -81,7 +97,7 @@ export default function Player() {
   const sleepTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startBrightness = useRef(0.5);
   const startSide = useRef<'left' | 'right'>('right');
-  const originalBrightness = useRef<number | null>(null);
+  const brightnessChanged = useRef(false);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,15 +114,14 @@ export default function Player() {
   // Keeps the screen on while the video plays.
   useKeepAwake();
 
-  // Reads the current brightness, and puts it back when the player closes.
+  // Reads the current brightness. The screen only changes if the user swipes; on close, the phone's own brightness is restored.
   useEffect(() => {
     Brightness.getBrightnessAsync().then((b) => {
-      originalBrightness.current = b;
       brightRef.current = b;
       setBrightness(b);
     }).catch(() => {});
     return () => {
-      if (originalBrightness.current !== null) Brightness.setBrightnessAsync(originalBrightness.current).catch(() => {});
+      if (brightnessChanged.current) Brightness.restoreSystemBrightnessAsync().catch(() => {});
     };
   }, []);
 
@@ -193,6 +208,7 @@ export default function Player() {
           const b = clamp(startBrightness.current - g.dy / height, 0, 1);
           brightRef.current = b;
           setBrightness(b);
+          brightnessChanged.current = true;
           Brightness.setBrightnessAsync(b).catch(() => {});
           showFlash(`Brightness ${Math.round(b * 100)}%`);
         } else {
