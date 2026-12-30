@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const RECENT_KEY = 'tooliva.recentSearches';
 import { Grid } from '../../components/Grid';
 import { PromoCard } from '../../components/PromoCard';
-import { fetchNewest, fetchPopular, searchTitles } from '../../lib/titles';
+import { fetchForYou, fetchNewest, searchTitles } from '../../lib/titles';
 import { isConfigured } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import type { Title } from '../../lib/types';
@@ -63,7 +63,7 @@ export default function Search() {
   const [pulling, setPulling] = useState(false);
   const loadForYou = () => {
     if (!isConfigured) return;
-    fetchPopular(12).then(setForYou).catch(() => {});
+    fetchForYou(12).then(setForYou).catch(() => {});
   };
   const loadAll = () => {
     loadForYou();

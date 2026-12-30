@@ -12,7 +12,7 @@ import { Grid } from '../../components/Grid';
 import { listFolderVideos, withSize } from '../../lib/local';
 import { getReceiveDir, folderName, pickReceiveDir } from '../../lib/received';
 import { AdBanner } from '../../components/AdBanner';
-import { fetchPopular } from '../../lib/titles';
+import { fetchForYou } from '../../lib/titles';
 import { formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
 import { colors } from '../../lib/theme';
 import type { Title } from '../../lib/types';
@@ -55,7 +55,7 @@ export default function Downloads() {
     if (uri) await load();
   }
 
-  const loadForYou = useCallback(() => { fetchPopular(9).then(setForYou).catch(() => {}); }, []);
+  const loadForYou = useCallback(() => { fetchForYou(9).then(setForYou).catch(() => {}); }, []);
   useEffect(() => { loadForYou(); }, [loadForYou]);
 
   // Sizes are looked up only when a size sort is picked, so the list opens quickly.

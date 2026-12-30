@@ -7,7 +7,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Skeleton } from '../../components/Skeleton';
 import { Rail } from '../../components/Rail';
-import { fetchFeatured, fetchPopular, fetchUpcoming } from '../../lib/titles';
+import { fetchFeatured, fetchForYou, fetchPopular, fetchUpcoming } from '../../lib/titles';
 import { FeaturedCarousel } from '../../components/FeaturedCarousel';
 import { fetchActiveCollections, fetchCollectionTitles, resolveLabel } from '../../lib/collections';
 import { isConfigured } from '../../lib/config';
@@ -38,8 +38,7 @@ export default function Home() {
   // Stitch "Refresh": fetches a new For you list without reloading the page.
   async function refreshForYou() {
     try {
-      const pool = await fetchPopular(60);
-      const forYou = [...pool].sort(() => Math.random() - 0.5).slice(0, 20);
+      const forYou = await fetchForYou(20);
       setRows((prev) => (prev ? [{ key: 'for-you', label: 'For you', titles: forYou }, ...prev.filter((r) => r.key !== 'for-you')] : prev));
     } catch { /* keep the current list */ }
   }

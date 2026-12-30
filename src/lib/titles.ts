@@ -14,6 +14,12 @@ export async function fetchPopular(limit = 20): Promise<Title[]> {
   return (data ?? []) as Title[];
 }
 
+/** A fresh "For you" pick: draws from the top 60 popular titles so every Refresh shows different ones. */
+export async function fetchForYou(count = 12): Promise<Title[]> {
+  const pool = await fetchPopular(60);
+  return [...pool].sort(() => Math.random() - 0.5).slice(0, count);
+}
+
 export async function fetchNewest(limit = 8): Promise<Title[]> {
   const { data, error } = await published().order('created_at', { ascending: false }).limit(limit);
   if (error) throw new Error(error.message);
