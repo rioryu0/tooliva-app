@@ -74,9 +74,10 @@ export default function Home() {
 
   // Search bar hints: names from the top of the home page, sliding in one at a time.
   const searchHints = useMemo(() => {
-    const names = (rows ?? []).flatMap((r) => r.titles.slice(0, 4).map((t) => t.name));
+    // Only real movie and series titles. If none have loaded yet, show the category names.
+    const names = (rows ?? []).flatMap((r) => r.titles.filter((t) => t.kind === 'movie' || t.kind === 'tv').slice(0, 4).map((t) => t.name));
     const unique = [...new Set(names)].slice(0, 8);
-    return (unique.length ? unique : ['movies', 'TV shows']).map((n) => `Search ${n}…`);
+    return (unique.length ? unique : ['movies', 'series']).map((n) => `Search ${n}…`);
   }, [rows]);
 
   // Category chips (Hollywood, Bollywood, ...) load their own titles.
