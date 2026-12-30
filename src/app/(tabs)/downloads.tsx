@@ -79,7 +79,7 @@ export default function Downloads() {
   }, [videos, q, sort]);
 
   function play(v: LocalVideo) {
-    router.push({ pathname: '/player', params: { uri: v.uri, name: v.filename } });
+    router.push({ pathname: '/player', params: { uri: v.uri, name: v.filename, id: v.id.startsWith('folder:') ? '' : v.id } });
   }
 
   function send(v: LocalVideo) {

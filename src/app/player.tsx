@@ -14,6 +14,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Brightness from 'expo-brightness';
 import { listFolderVideos } from '../lib/local';
+import * as MediaLibrary from 'expo-media-library';
 import type { LocalVideo } from '../lib/format';
 import { colors } from '../lib/theme';
 
@@ -38,8 +39,17 @@ function clamp(n: number, lo: number, hi: number) {
 /** Stitch landscape player. Plays a file already on the phone. Nothing is downloaded or streamed. */
 export default function Player() {
   const insets = useSafeAreaInsets();
-  const { uri, name, t } = useLocalSearchParams<{ uri: string; name?: string; t?: string }>();
-  const player = useVideoPlayer(uri ?? null, (p) => {
+  const { uri, name, t, id } = useLocalSearchParams<{ uri: string; name?: string; t?: string; id?: string }>();
+  // Phone-library videos come as content:// links, which some players can't open. Ask the phone for the real file path first.
+  const [playUri, setPlayUri] = useState<string | null>(null);
+  useEffect(() => {
+    if (!uri) return;
+    if (uri.startsWith('file:') || !id) { setPlayUri(uri); return; }
+    MediaLibrary.getAssetInfoAsync(id)
+      .then((info) => setPlayUri(info.localUri ?? uri))
+      .catch(() => setPlayUri(uri));
+  }, [uri, id]);
+  const player = useVideoPlayer(playUri, (p) => {
     p.loop = false;
     if (t) p.currentTime = Number(t) || 0;
     p.play();
@@ -447,7 +457,7 @@ export default function Player() {
                 {queue === null && <Text style={styles.empty}>Loading…</Text>}
                 {queue !== null && queue.length === 0 && <Text style={styles.empty}>No other videos in your download folder.</Text>}
                 {(queue ?? []).slice(0, 20).map((v) => (
-                  <Option key={v.id} label={v.filename} on={false} onPress={() => { setSheet(false); router.replace({ pathname: '/player', params: { uri: v.uri, name: v.filename } }); }} />
+                  <Option key={v.id} label={v.filename} on={false} onPress={() => { setSheet(false); router.replace({ pathname: '/player', params: { uri: v.uri, name: v.filename, id: v.id.startsWith('folder:') ? '' : v.id } }); }} />
                 ))}
               </Group>
               <Group label="Speed">
