@@ -26,10 +26,8 @@
         "ACCESS_WIFI_STATE",
         "CHANGE_WIFI_STATE",
         "ACCESS_NETWORK_STATE",
-<<<<<<< Updated upstream
         "ACCESS_FINE_LOCATION",
-        "CHANGE_NETWORK_STATE"
-=======
+        "CHANGE_NETWORK_STATE",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
@@ -38,7 +36,6 @@
         "android.permission.READ_MEDIA_AUDIO",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
->>>>>>> Stashed changes
       ],
       "googleServicesFile": "./google-services.json",
       "intentFilters": [
