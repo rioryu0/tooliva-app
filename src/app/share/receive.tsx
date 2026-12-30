@@ -1,28 +1,32 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View, FlatList } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View, FlatList } from 'react-native';
 import { Text } from '../../components/Text';
 
-import { Stack, router } from 'expo-router';
+import { Stack, router, useFocusEffect } from 'expo-router';
 import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, decodeMeta, isVideoName, type ShareMeta } from '../../lib/share';
 import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
 import { colors } from '../../lib/theme';
-import QRCode from 'react-native-qrcode-svg';
-import { advertiseName, makePairCode, PAIR_PREFIX } from '../../lib/pair';
+import { advertiseName, takeScannedPairCode } from '../../lib/pair';
+import { MaterialIcons } from '@expo/vector-icons';
 
 type Saved = { key: string; name: string };
 
-/** Receives videos sent by a phone nearby. Only video files are accepted, and each one is saved to the folder you chose. */
+/**
+ * Receives videos sent by a phone nearby. This phone scans the QR code shown on the sending phone.
+ * Only video files are accepted, and each one is saved to the folder you chose.
+ */
 export default function Receive() {
   const [status, setStatus] = useState('Getting ready…');
   const [folder, setFolder] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [progress, setProgress] = useState<{ name: string; percent: number } | null>(null);
+  const [sendCode, setSendCode] = useState<string | null>(null);
   const metas = useRef<Record<string, ShareMeta>>({});
   const files = useRef<Record<string, string>>({});
   const folderRef = useRef<string | null>(null);
-  const [code] = useState(() => makePairCode());
+  const target = useRef<string | null>(null);
 
   // Saves a file once both its description and its data have arrived, in either order.
   async function trySave(id: string) {
@@ -43,15 +47,20 @@ export default function Receive() {
     }
   }
 
+  // Picks up a code scanned on the scan screen.
+  useFocusEffect(useCallback(() => {
+    const code = takeScannedPairCode();
+    if (code) {
+      target.current = null;
+      setSendCode(code);
+      setStatus('Looking for the sender with that code…');
+    }
+  }, []));
+
+  // Set up the folder, and the save-related events.
   useEffect(() => {
     let alive = true;
     const subs = [
-      ToolivaNearby.on('onInvite', (p) => {
-        Alert.alert('Incoming video', `${p.name} wants to send you a video. Accept only if you know them.`, [
-          { text: 'Reject', style: 'cancel', onPress: () => ToolivaNearby.rejectConnection(p.id) },
-          { text: 'Accept', onPress: () => ToolivaNearby.acceptConnection(p.id).catch(() => setStatus('Could not accept.')) },
-        ]);
-      }),
       ToolivaNearby.on('onConnected', () => setStatus('Connected. Waiting for the video…')),
       ToolivaNearby.on('onMeta', (p) => {
         const meta = decodeMeta(p.meta);
@@ -82,10 +91,7 @@ export default function Receive() {
       if (!alive) return;
       folderRef.current = dir;
       setFolder(dir);
-      const ok = await askNearbyPermissions();
-      if (!ok) { if (alive) setStatus('Nearby sharing needs permission. Allow it to continue.'); return; }
-      await ToolivaNearby.startAdvertising(advertiseName(code)).catch((e: Error) => alive && setStatus(e.message));
-      if (alive) setStatus('Waiting for a phone nearby to send a video…');
+      if (alive) setStatus('Tap Scan sender\'s QR, then point the camera at the code on the sending phone.');
     })();
 
     return () => {
@@ -95,19 +101,48 @@ export default function Receive() {
     };
   }, []);
 
+  // Once a code is scanned, find the sender that advertises it, and connect to it.
+  useEffect(() => {
+    if (!sendCode) return;
+    const expectedName = advertiseName(sendCode);
+    let alive = true;
+    const subs = [
+      ToolivaNearby.on('onEndpointFound', (p) => {
+        if (p.name !== expectedName || target.current) return;
+        target.current = p.id;
+        setStatus('Sender found. Connecting…');
+        ToolivaNearby.requestConnection('Tooliva', p.id).catch((e: Error) => setStatus(e.message));
+      }),
+      // The sender accepts too. Here we accept only the phone we are connecting to.
+      ToolivaNearby.on('onInvite', (p) => {
+        if (p.id !== target.current) {
+          ToolivaNearby.rejectConnection(p.id).catch(() => {});
+          return;
+        }
+        ToolivaNearby.acceptConnection(p.id).catch(() => setStatus('Could not accept.'));
+      }),
+    ];
+    (async () => {
+      const ok = await askNearbyPermissions();
+      if (!ok) { if (alive) setStatus('Nearby sharing needs permission. Allow it to continue.'); return; }
+      await ToolivaNearby.startDiscovery().catch((e: Error) => alive && setStatus(e.message));
+    })();
+    return () => {
+      alive = false;
+      subs.forEach((s) => s.remove());
+    };
+  }, [sendCode]);
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
     <View style={styles.wrap}>
       <Stack.Screen options={{ title: 'Receive videos' }} />
       <Text style={styles.status}>{status}</Text>
       {folder && <Text style={styles.folder}>Saving to: {folderName(folder)}</Text>}
-      <View style={styles.pairCard}>
-        <Text style={styles.folder}>On the sending phone, tap Scan receiver's QR, then point it here. This only finds the phone quickly. The video still goes straight between the two phones.</Text>
-        <View style={styles.qrBox}>
-          <QRCode value={`${PAIR_PREFIX}${code}`} size={170} color="#101215" backgroundColor="#ffffff" />
-        </View>
-        <Text style={styles.code}>{code}</Text>
-      </View>
+      <Pressable onPress={() => router.push('/share/scan')} accessibilityRole="button" style={styles.scanBtn}>
+        <MaterialIcons name="qr-code-scanner" size={18} color={colors.onAccent} />
+        <Text style={styles.scanText}>Scan sender's QR</Text>
+      </Pressable>
       {progress && <Text style={styles.status}>{progress.name} · {progress.percent}%</Text>}
       <FlatList
         data={saved}
@@ -129,9 +164,8 @@ const styles = StyleSheet.create({
   folder: { color: colors.muted, fontSize: 13 },
   muted: { color: colors.muted, textAlign: 'center', marginTop: 24 },
   item: { color: colors.text, fontSize: 15, paddingVertical: 8 },
-  pairCard: { backgroundColor: colors.card, borderRadius: 18, padding: 16, gap: 12, alignItems: 'center' },
-  qrBox: { backgroundColor: '#ffffff', padding: 10, borderRadius: 14 },
-  code: { color: colors.accent, fontSize: 22, fontWeight: '800', letterSpacing: 4 },
+  scanBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, paddingVertical: 14, backgroundColor: colors.accent },
+  scanText: { color: colors.onAccent, fontSize: 16, fontWeight: '700' },
   done: { backgroundColor: colors.card, borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
   doneText: { color: colors.text, fontWeight: '600' },
 });
