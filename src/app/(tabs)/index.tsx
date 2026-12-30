@@ -43,7 +43,8 @@ export default function Home() {
     } catch { /* keep the current list */ }
   }
 
-  useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); fetchFeatured(10).then(setFeatured).catch(() => {}); }, []);
+  // Reloads on pull-to-refresh too, so admin changes show up.
+  useEffect(() => { fetchUpcoming(5).then(setUpcoming).catch(() => {}); fetchFeatured(10).then(setFeatured).catch(() => {}); }, [reloadKey]);
 
   useEffect(() => {
     if (!isConfigured) { setRows([]); return; }
