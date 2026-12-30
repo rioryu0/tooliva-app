@@ -16,6 +16,7 @@ import { AdBanner } from '../../components/AdBanner';
 import { PromoCard } from '../../components/PromoCard';
 import { RotatingText } from '../../components/RotatingText';
 import type { Title } from '../../lib/types';
+import { EmptyState } from '../../components/EmptyState';
 import { CATEGORIES, fetchCategory } from '../../lib/categories';
 import { fetchTmdbRows } from '../../lib/tmdbLists';
 
@@ -211,9 +212,9 @@ export default function Home() {
           </View>
         ))}
         {activeCategory && catTitles && catTitles.length > 0 && <Rail label={activeCategory.label} titles={catTitles} />}
-        {activeCategory && catTitles && catTitles.length === 0 && <Text style={styles.muted}>No {activeCategory.label} titles yet.</Text>}
-        {shown && shown.length === 0 && !error && !activeCategory && <Text style={styles.muted}>Nothing in {chip} yet.</Text>}
-        {rows && rows.length === 0 && !error && <Text style={styles.muted}>Nothing here yet.</Text>}
+        {activeCategory && catTitles && catTitles.length === 0 && <EmptyState title={`No ${activeCategory.label} titles yet`} text="Titles in this genre will show here when they are added." />}
+        {shown && shown.length === 0 && !error && !activeCategory && <EmptyState title="No results found" text="Nothing in this section yet. Try another category." />}
+        {rows && rows.length === 0 && !error && <EmptyState title="No results found" text="Nothing matched what you were looking for. Try another keyword or browse trending titles." />}
         <View style={{ height: 40 }} />
       </ScrollView>
     </SafeAreaView>

@@ -1,3 +1,4 @@
+import { EmptyState } from '../../components/EmptyState';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from '../../components/Text';
@@ -141,7 +142,7 @@ export default function Search() {
               <Text style={styles.subhead}>Top matches</Text>
               <Text style={styles.mono}>{searching ? 'Searching…' : `${shownResults.length} results`}</Text>
             </View>
-            {!searching && shownResults.length === 0 && <Text style={styles.muted}>{tab === 'All' ? 'No matches yet.' : `Nothing in ${tab} yet.`}</Text>}
+            {!searching && shownResults.length === 0 && <EmptyState title="No results found" text={tab === 'All' ? 'Nothing matched what you were looking for. Try another keyword, clear active filters, or browse trending titles.' : `Nothing in ${tab} yet.`} />}
             {shownResults.map((t) => (
               <Pressable key={t.id} style={styles.resultRow} onPress={() => router.push(`/title/${t.id}`)} accessibilityRole="button" accessibilityLabel={t.name}>
                 {t.poster_url ? <Image source={{ uri: t.poster_url }} style={styles.resultImg} /> : <View style={[styles.resultImg, { backgroundColor: colors.cardHigh }]} />}
