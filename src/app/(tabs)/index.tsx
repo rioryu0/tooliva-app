@@ -76,7 +76,7 @@ export default function Home() {
   const searchHints = useMemo(() => {
     const names = (rows ?? []).flatMap((r) => r.titles.slice(0, 4).map((t) => t.name));
     const unique = [...new Set(names)].slice(0, 8);
-    return (unique.length ? unique : ['Obsidian Odyssey', 'Dune']).map((n) => `Search ${n}…`);
+    return (unique.length ? unique : ['movies', 'TV shows']).map((n) => `Search ${n}…`);
   }, [rows]);
 
   // Category chips (Hollywood, Bollywood, ...) load their own titles.
@@ -266,14 +266,14 @@ const styles = StyleSheet.create({
     width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
   },
-  chips: { paddingHorizontal: 16, gap: 8, paddingBottom: 12 },
+  chips: { paddingHorizontal: 16, paddingVertical: 6, gap: 8, paddingBottom: 12 },
   chip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 7,
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, minHeight: 40,
     borderRadius: 999, backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)',
   },
   chipOn: { backgroundColor: colors.accent, borderColor: 'rgba(255,255,255,0.4)' },
   chipLive: { borderColor: 'rgba(255,90,90,0.5)' },
-  chipText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  chipText: { color: colors.muted, fontSize: 13, fontWeight: '600', lineHeight: 18, includeFontPadding: false },
   chipTextOn: { color: '#06140e', fontWeight: '800' },
   chipTextLive: { color: colors.danger, fontWeight: '800' },
   hero: { height: 220, marginHorizontal: 16, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.cardLow, marginBottom: 18 },

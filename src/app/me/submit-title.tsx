@@ -113,7 +113,7 @@ export default function SubmitTitle() {
           <Text style={ui.muted}>Know a film or series that's missing? Add it here. Our team reviews every submission before it goes live.</Text>
           <View style={{ gap: 6 }}>
             <Text style={ui.label}>Title</Text>
-            <TextInput style={ui.input} value={name} onChangeText={setName} placeholder="e.g. Obsidian Odyssey" placeholderTextColor={colors.muted} />
+            <TextInput style={ui.input} value={name} onChangeText={setName} placeholder="e.g. the movie or show name" placeholderTextColor={colors.muted} />
           </View>
           <View style={{ gap: 6 }}>
             <Text style={ui.label}>Type</Text>

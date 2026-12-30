@@ -99,7 +99,7 @@ export default function Search() {
             style={styles.input}
             value={q}
             onChangeText={setQ}
-            placeholder="Search Obsidian Odyssey, Dune..."
+            placeholder="Search titles..."
             placeholderTextColor={colors.muted}
             returnKeyType="search"
             onSubmitEditing={() => runSearch(q.trim(), true)}
