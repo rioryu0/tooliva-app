@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 
+import { useCameraPermissions } from 'expo-camera';
 import { alreadyAsked, markAsked, requestNotifications, setupNotificationChannel } from '../lib/notify';
+import { askVideoPermission } from '../lib/local';
 import { colors } from '../lib/theme';
 
 /** Shows the reason for notifications before the system asks. Only shown once. */
 export function FirstLaunch() {
   const [show, setShow] = useState(false);
+  const [, requestCamera] = useCameraPermissions();
 
   useEffect(() => {
     setupNotificationChannel().catch(() => {});
@@ -17,16 +20,21 @@ export function FirstLaunch() {
   async function answer(allow: boolean) {
     setShow(false);
     await markAsked();
-    if (allow) await requestNotifications().catch(() => false);
+    if (allow) {
+      // Ask for everything the app uses in one go: notifications, video files, and the camera for scanning codes.
+      await requestNotifications().catch(() => false);
+      await askVideoPermission().catch(() => 'denied');
+      await requestCamera().catch(() => null);
+    }
   }
 
   return (
     <Modal visible={show} transparent animationType="fade" onRequestClose={() => answer(false)}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
-          <Text style={styles.title}>Get told about new titles?</Text>
+          <Text style={styles.title}>Allow MusePlay to work fully?</Text>
           <Text style={styles.body}>
-            MusePlay can send you a message when titles you follow come out or when a collection changes. You can turn this off any time in Settings.
+            MusePlay asks for: notifications (new titles and collection changes), access to videos on your phone (to play and share them), and the camera (to scan a code when sharing). You can change these any time in your phone's settings.
           </Text>
           <Pressable style={styles.primary} onPress={() => answer(true)} accessibilityRole="button">
             <Text style={styles.primaryText}>Allow notifications</Text>
