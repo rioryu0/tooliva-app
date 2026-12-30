@@ -10,17 +10,18 @@ import { askNearbyPermissions, encodeMeta, isVideoName } from '../../lib/share';
 import { colors } from '../../lib/theme';
 import { SITE_URL } from '../../lib/config';
 import { openExternal } from '../../lib/open';
-import { advertiseName, makePairCode, PAIR_PREFIX } from '../../lib/pair';
+import { buildJoinLink, makePairCode } from '../../lib/pair';
 import { MaterialIcons } from '@expo/vector-icons';
 import { ScreenHeader } from '../../components/ScreenHeader';
 
 /**
- * Sends one video from this phone. This phone shows a QR code. The receiver scans it,
- * and the video goes directly between the two phones.
+ * Sends one video from this phone. This phone starts a hotspot and shows a QR code with its details.
+ * The receiver scans the code, joins the hotspot, and the video goes directly between the two phones.
  */
 export default function Send() {
   const { path, name, size } = useLocalSearchParams<{ path: string; name: string; size?: string }>();
   const [code] = useState(() => makePairCode());
+  const [qr, setQr] = useState<string | null>(null);
   const [status, setStatus] = useState('Getting ready…');
   const [percent, setPercent] = useState<number | null>(null);
   const target = useRef<string | null>(null);
@@ -30,21 +31,12 @@ export default function Send() {
       setStatus('Only video files can be sent.');
       return;
     }
-    const expectedName = advertiseName(code);
     const subs = [
-      // The receiver connects to us after scanning the QR. Only a phone that uses this code is accepted.
-      ToolivaNearby.on('onInvite', (p) => {
-        if (p.name !== expectedName) {
-          ToolivaNearby.rejectConnection(p.id).catch(() => {});
-          return;
-        }
-        target.current = p.id;
-        setStatus('Receiver found. Connecting…');
-        ToolivaNearby.acceptConnection(p.id).catch(() => setStatus('Could not connect.'));
-      }),
+      // The receiver joined our hotspot. Only the first phone that joins gets the video.
       ToolivaNearby.on('onConnected', (p) => {
-        if (p.id !== target.current || !path) return;
-        setStatus('Sending…');
+        if (target.current || !path) return;
+        target.current = p.id;
+        setStatus('Receiver connected. Sending…');
         ToolivaNearby.sendVideo(p.id, encodeMeta({ name, size: size ? Number(size) : null }), path)
           .then(() => setStatus('Sending. Keep both phones open until it finishes.'))
           .catch((e: Error) => setStatus(e.message ?? 'Could not send the video.'));
@@ -62,13 +54,19 @@ export default function Send() {
 
     (async () => {
       const ok = await askNearbyPermissions();
-      if (!ok) { setStatus('Nearby sharing needs permission. Allow it to continue.'); return; }
-      await ToolivaNearby.startAdvertising(expectedName).catch((e: Error) => setStatus(e.message));
-      setStatus('Show this code to the receiver. Waiting…');
+      if (!ok) { setStatus('Sharing needs Location permission. Allow it to continue.'); return; }
+      try {
+        const hs = await ToolivaNearby.startHotspot();
+        setQr(buildJoinLink({ code, ssid: hs.ssid, password: hs.password, port: hs.port }));
+        setStatus('Show this code to the receiver. Waiting…');
+      } catch (e) {
+        setStatus(e instanceof Error ? e.message : 'Could not start the hotspot.');
+      }
     })();
 
     return () => {
       subs.forEach((s) => s.remove());
+      ToolivaNearby.stopHotspot().catch(() => {});
       ToolivaNearby.stopAll().catch(() => {});
     };
   }, [name, path, size, code]);
@@ -86,13 +84,15 @@ export default function Send() {
 
         <View style={styles.qrCard}>
           <Text style={styles.muted}>On the receiving phone, tap Scan sender's QR, then point the camera at this code.</Text>
-          <View style={styles.qrBox}>
-            <QRCode value={`${PAIR_PREFIX}${code}`} size={190} color="#101215" backgroundColor="#ffffff" />
-          </View>
+          {qr ? (
+            <View style={styles.qrBox}>
+              <QRCode value={qr} size={190} color="#101215" backgroundColor="#ffffff" />
+            </View>
+          ) : null}
           <Text style={styles.code}>{code}</Text>
           <View style={styles.waitRow}>
             <MaterialIcons name="wifi" size={18} color={colors.accent} />
-            <Text style={styles.muted}>Both phones need to be on the same Wi-Fi, or the receiver can share its hotspot. Bluetooth is not used.</Text>
+            <Text style={styles.muted}>This phone starts its own hotspot. The receiver joins it when it scans the code. No Bluetooth is used.</Text>
           </View>
         </View>
 

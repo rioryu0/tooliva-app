@@ -25,7 +25,9 @@
         "POST_NOTIFICATIONS",
         "ACCESS_WIFI_STATE",
         "CHANGE_WIFI_STATE",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "ACCESS_FINE_LOCATION",
+        "CHANGE_NETWORK_STATE"
       ],
       "googleServicesFile": "./google-services.json",
       "intentFilters": [

@@ -8,7 +8,7 @@ import { ToolivaNearby } from '../../../modules/tooliva-nearby/src';
 import { askNearbyPermissions, decodeMeta, isVideoName, type ShareMeta } from '../../lib/share';
 import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
 import { colors } from '../../lib/theme';
-import { advertiseName, takeScannedPairCode } from '../../lib/pair';
+import { takeScannedHotspot, type HotspotInfo } from '../../lib/pair';
 import { MaterialIcons } from '@expo/vector-icons';
 
 type Saved = { key: string; name: string };
@@ -22,7 +22,7 @@ export default function Receive() {
   const [folder, setFolder] = useState<string | null>(null);
   const [saved, setSaved] = useState<Saved[]>([]);
   const [progress, setProgress] = useState<{ name: string; percent: number } | null>(null);
-  const [sendCode, setSendCode] = useState<string | null>(null);
+  const [joinInfo, setJoinInfo] = useState<HotspotInfo | null>(null);
   const metas = useRef<Record<string, ShareMeta>>({});
   const files = useRef<Record<string, string>>({});
   const folderRef = useRef<string | null>(null);
@@ -47,13 +47,13 @@ export default function Receive() {
     }
   }
 
-  // Picks up a code scanned on the scan screen.
+  // Picks up the hotspot details from a code scanned on the scan screen.
   useFocusEffect(useCallback(() => {
-    const code = takeScannedPairCode();
-    if (code) {
+    const info = takeScannedHotspot();
+    if (info) {
       target.current = null;
-      setSendCode(code);
-      setStatus('Looking for the sender with that code…');
+      setJoinInfo(info);
+      setStatus('Joining the sender\'s hotspot…');
     }
   }, []));
 
@@ -101,37 +101,22 @@ export default function Receive() {
     };
   }, []);
 
-  // Once a code is scanned, find the sender that advertises it, and connect to it.
+  // Once a code is scanned, join the sender's hotspot. The sender then sends the video over it.
   useEffect(() => {
-    if (!sendCode) return;
-    const expectedName = advertiseName(sendCode);
+    if (!joinInfo) return;
     let alive = true;
-    const subs = [
-      ToolivaNearby.on('onEndpointFound', (p) => {
-        if (p.name !== expectedName || target.current) return;
-        target.current = p.id;
-        setStatus('Sender found. Connecting…');
-        ToolivaNearby.requestConnection('Tooliva', p.id).catch((e: Error) => setStatus(e.message));
-      }),
-      // The sender accepts too. Here we accept only the phone we are connecting to.
-      ToolivaNearby.on('onInvite', (p) => {
-        if (p.id !== target.current) {
-          ToolivaNearby.rejectConnection(p.id).catch(() => {});
-          return;
-        }
-        ToolivaNearby.acceptConnection(p.id).catch(() => setStatus('Could not accept.'));
-      }),
-    ];
     (async () => {
       const ok = await askNearbyPermissions();
-      if (!ok) { if (alive) setStatus('Nearby sharing needs permission. Allow it to continue.'); return; }
-      await ToolivaNearby.startDiscovery().catch((e: Error) => alive && setStatus(e.message));
+      if (!ok) { if (alive) setStatus('Sharing needs Location permission. Allow it to continue.'); return; }
+      try {
+        await ToolivaNearby.joinHotspot(joinInfo.ssid, joinInfo.password, joinInfo.port);
+        if (alive) setStatus('Connected. Waiting for the video…');
+      } catch (e) {
+        if (alive) setStatus(e instanceof Error ? e.message : 'Could not join the sender.');
+      }
     })();
-    return () => {
-      alive = false;
-      subs.forEach((s) => s.remove());
-    };
-  }, [sendCode]);
+    return () => { alive = false; };
+  }, [joinInfo]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>

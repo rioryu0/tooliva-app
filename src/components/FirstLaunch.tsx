@@ -5,6 +5,7 @@ import { Text } from './Text';
 import { useCameraPermissions } from 'expo-camera';
 import { alreadyAsked, markAsked, requestNotifications, setupNotificationChannel } from '../lib/notify';
 import { askVideoPermission } from '../lib/local';
+import { askNearbyPermissions } from '../lib/share';
 import { colors } from '../lib/theme';
 
 /** Shows the reason for notifications before the system asks. Only shown once. */
@@ -24,6 +25,7 @@ export function FirstLaunch() {
     await requestNotifications().catch(() => false);
     await askVideoPermission().catch(() => 'denied');
     await requestCamera().catch(() => null);
+    await askNearbyPermissions().catch(() => false);
   }
 
   return (

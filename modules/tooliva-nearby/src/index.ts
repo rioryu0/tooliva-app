@@ -14,6 +14,9 @@ type Events = {
 
 type NativeModule = {
   startAdvertising(name: string): Promise<boolean>;
+  startHotspot(): Promise<{ ssid: string; password: string; port: number }>;
+  stopHotspot(): Promise<void>;
+  joinHotspot(ssid: string, password: string, port: number): Promise<boolean>;
   startDiscovery(): Promise<boolean>;
   stopAll(): Promise<void>;
   requestConnection(name: string, endpointId: string): Promise<boolean>;

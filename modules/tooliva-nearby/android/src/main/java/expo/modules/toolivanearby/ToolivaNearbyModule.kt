@@ -1,6 +1,15 @@
 package expo.modules.toolivanearby
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.WifiManager
+import android.net.wifi.WifiNetworkSpecifier
+import android.os.Build
+import java.net.InetSocketAddress
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -34,9 +43,17 @@ class ToolivaNearbyModule : Module() {
     private var server: ServerSocket? = null
     private var registration: NsdManager.RegistrationListener? = null
     private var discovery: NsdManager.DiscoveryListener? = null
+    private var reservation: WifiManager.LocalOnlyHotspotReservation? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     private val context: Context
         get() = appContext.reactContext ?: throw IllegalStateException("App is not ready")
+
+    private val wifi: WifiManager
+        get() = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+
+    private val connectivity: ConnectivityManager
+        get() = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
     private val nsd: NsdManager
         get() = context.getSystemService(Context.NSD_SERVICE) as NsdManager
@@ -100,6 +117,100 @@ class ToolivaNearbyModule : Module() {
             }
         }
 
+        /**
+         * Sender: starts a local hotspot and a listening socket. Resolves with the hotspot name,
+         * its password and the port. The sender shows these in its QR code.
+         */
+        AsyncFunction("startHotspot") { promise: Promise ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                promise.reject("HOTSPOT_UNSUPPORTED", "Sharing needs Android 11 or newer.", null)
+                return@AsyncFunction
+            }
+            try {
+                val ss = ServerSocket(0)
+                server?.close()
+                server = ss
+                Thread { acceptLoop(ss) }.start()
+                wifi.startLocalOnlyHotspot(object : WifiManager.LocalOnlyHotspotCallback() {
+                    override fun onStarted(res: WifiManager.LocalOnlyHotspotReservation) {
+                        reservation = res
+                        val cfg = res.softApConfiguration
+                        val ssid = cfg.wifiSsid?.toString()?.removeSurrounding("\"") ?: ""
+                        val password = cfg.passphrase ?: ""
+                        promise.resolve(mapOf("ssid" to ssid, "password" to password, "port" to ss.localPort))
+                    }
+
+                    override fun onFailed(reason: Int) {
+                        promise.reject("HOTSPOT_FAILED", "Could not start the hotspot (code $reason). Turn on Location and try again.", null)
+                    }
+                }, null)
+            } catch (e: SecurityException) {
+                promise.reject("HOTSPOT_FAILED", "Allow Location for MusePlay, turn on Location, then try again.", e)
+            } catch (e: Exception) {
+                promise.reject("HOTSPOT_FAILED", e.message ?: "Could not start the hotspot.", e)
+            }
+        }
+
+        AsyncFunction("stopHotspot") {
+            try { reservation?.close() } catch (_: Exception) {}
+            reservation = null
+        }
+
+        /**
+         * Receiver: joins the sender's hotspot using the name and password from its QR code,
+         * connects to the sender, and then receives the video.
+         */
+        AsyncFunction("joinHotspot") { ssid: String, password: String, port: Int, promise: Promise ->
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                promise.reject("JOIN_UNSUPPORTED", "Sharing needs Android 10 or newer.", null)
+                return@AsyncFunction
+            }
+            try {
+                networkCallback?.let { try { connectivity.unregisterNetworkCallback(it) } catch (_: Exception) {} }
+                val specifierBuilder = WifiNetworkSpecifier.Builder().setSsid(ssid)
+                if (password.isNotEmpty()) specifierBuilder.setWpa2Passphrase(password)
+                val request = NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .setNetworkSpecifier(specifierBuilder.build())
+                    .build()
+                var done = false
+                val cb = object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        if (done) return
+                        done = true
+                        Thread {
+                            try {
+                                val lp: LinkProperties? = connectivity.getLinkProperties(network)
+                                val gateway = lp?.routes?.mapNotNull { it.gateway }?.firstOrNull()
+                                    ?: throw IllegalStateException("Could not find the sender on that hotspot.")
+                                val socket = network.socketFactory.createSocket()
+                                socket.connect(InetSocketAddress(gateway, port), 15000)
+                                sockets[ssid] = socket
+                                sendEvent("onConnected", mapOf("id" to ssid))
+                                promise.resolve(true)
+                                receive(ssid, socket)
+                            } catch (e: Exception) {
+                                promise.reject("JOIN_FAILED", e.message ?: "The connection did not work. Scan the code again.", e)
+                            }
+                        }.start()
+                    }
+
+                    override fun onUnavailable() {
+                        if (done) return
+                        done = true
+                        promise.reject("JOIN_FAILED", "Could not join the sender's hotspot. Scan the code again.", null)
+                    }
+                }
+                networkCallback = cb
+                connectivity.requestNetwork(request, cb, 30000)
+            } catch (e: SecurityException) {
+                promise.reject("JOIN_FAILED", "Allow Location for MusePlay, then try again.", e)
+            } catch (e: Exception) {
+                promise.reject("JOIN_FAILED", e.message ?: "Could not join the hotspot.", e)
+            }
+        }
+
         AsyncFunction("stopAll") {
             try { registration?.let { nsd.unregisterService(it) } } catch (_: Exception) {}
             try { discovery?.let { nsd.stopServiceDiscovery(it) } } catch (_: Exception) {}
@@ -107,6 +218,10 @@ class ToolivaNearbyModule : Module() {
             discovery = null
             try { server?.close() } catch (_: Exception) {}
             server = null
+            try { reservation?.close() } catch (_: Exception) {}
+            reservation = null
+            networkCallback?.let { try { connectivity.unregisterNetworkCallback(it) } catch (_: Exception) {} }
+            networkCallback = null
             sockets.values.forEach { try { it.close() } catch (_: Exception) {} }
             pending.values.forEach { try { it.close() } catch (_: Exception) {} }
             sockets.clear()
@@ -229,8 +344,9 @@ class ToolivaNearbyModule : Module() {
             try {
                 val socket = ss.accept()
                 val id = UUID.randomUUID().toString()
-                pending[id] = socket
-                sendEvent("onInvite", mapOf("id" to id, "name" to "Tooliva phone"))
+                // The receiver connected to us through our hotspot. Keep the socket so the video can be sent over it.
+                sockets[id] = socket
+                sendEvent("onConnected", mapOf("id" to id))
             } catch (_: Exception) {
                 return
             }

@@ -7,7 +7,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { MaterialIcons } from '@expo/vector-icons';
 import { SITE_URL } from '../../lib/config';
 import { colors } from '../../lib/theme';
-import { PAIR_PREFIX, setScannedPairCode } from '../../lib/pair';
+import { parseJoinLink, setScannedHotspot } from '../../lib/pair';
 import { openExternal } from '../../lib/open';
 
 /** Scans a QR code. MusePlay links open in the app; other codes are shown as text. Nothing is sent anywhere. */
@@ -18,8 +18,9 @@ export default function Scan() {
 
   function onScanned({ data }: { data: string }) {
     if (found) return;
-    if (data.startsWith(PAIR_PREFIX)) {
-      setScannedPairCode(data.slice(PAIR_PREFIX.length).trim());
+    const hotspot = parseJoinLink(data);
+    if (hotspot) {
+      setScannedHotspot(hotspot);
       router.back();
       return;
     }
