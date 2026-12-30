@@ -14,6 +14,7 @@ import { getReceiveDir, folderName, pickReceiveDir } from '../../lib/received';
 import { AdBanner } from '../../components/AdBanner';
 import { fetchForYou } from '../../lib/titles';
 import { formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
+import { LocalThumb } from '../../components/LocalThumb';
 import { colors } from '../../lib/theme';
 import type { Title } from '../../lib/types';
 
@@ -154,9 +155,7 @@ export default function Downloads() {
         }
         renderItem={({ item }) => (
           <View style={styles.row}>
-            <View style={styles.thumb}>
-              <MaterialIcons name="movie" size={22} color={colors.muted} />
-            </View>
+            <LocalThumb uri={item.uri} />
             <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
               <Text style={styles.name} numberOfLines={1}>{item.filename}</Text>
               <Text style={styles.meta}>{formatSize(item.size) || 'Video'}</Text>
