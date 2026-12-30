@@ -16,5 +16,6 @@ export function Text({ style, ...rest }: TextProps) {
   else if (weight === '600') family = 'InstrumentSans_600SemiBold';
   else if (weight === '500') family = 'InstrumentSans_500Medium';
   else family = 'InstrumentSans_400Regular';
-  return <RNText {...rest} style={[{ fontFamily: family }, style]} />;
+  // Phone font-size settings never make text bigger than the design, so layouts keep their shape.
+  return <RNText maxFontSizeMultiplier={1} {...rest} style={[{ fontFamily: family }, style]} />;
 }
