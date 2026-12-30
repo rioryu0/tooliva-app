@@ -103,7 +103,7 @@ export default function Home() {
       {/* Stitch top bar: logo, search pill, notifications. */}
       <View style={styles.topBar}>
         <View style={styles.logo}>
-          <MaterialIcons name="play-circle-filled" size={20} color={colors.accent} />
+          <Image source={require('../../../assets/museplay-mark.png')} style={{ width: 36, height: 36 }} accessibilityLabel="MusePlay" />
         </View>
         <Pressable style={styles.searchPill} onPress={() => router.push('/search')} accessibilityRole="search" accessibilityLabel="Search titles">
           <View style={styles.searchLeft}>
@@ -252,8 +252,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 },
   logo: {
-    width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.card, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)',
+    width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: 'transparent', borderWidth: 0,
   },
   searchPill: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10,
