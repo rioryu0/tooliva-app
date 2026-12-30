@@ -49,11 +49,16 @@ export default function Player() {
       .then((info) => setPlayUri(info.localUri ?? uri))
       .catch(() => setPlayUri(uri));
   }, [uri, id]);
-  const player = useVideoPlayer(playUri, (p) => {
+  // Create the player first, then load the file once its path is ready. Passing null at creation made it fail.
+  const player = useVideoPlayer(null, (p) => {
     p.loop = false;
-    if (t) p.currentTime = Number(t) || 0;
-    p.play();
   });
+  useEffect(() => {
+    if (!playUri) return;
+    player.replace(playUri);
+    if (t) player.currentTime = Number(t) || 0;
+    player.play();
+  }, [playUri, player]);
 
   const [speedIndex, setSpeedIndex] = useState(1);
   const [locked, setLocked] = useState(false);
