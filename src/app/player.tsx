@@ -41,40 +41,19 @@ function clamp(n: number, lo: number, hi: number) {
 export default function Player() {
   const insets = useSafeAreaInsets();
   const { uri, name, t, id } = useLocalSearchParams<{ uri: string; name?: string; t?: string; id?: string }>();
-  // Phone-library videos come as content:// links, which some players can't open. Ask the phone for the real file path first.
+
   const [playUri, setPlayUri] = useState<string | null>(null);
-  useEffect(() => {
-    if (!uri) return;
-    if (uri.startsWith('file:') || !id) { setPlayUri(uri); return; }
-    MediaLibrary.getAssetInfoAsync(id)
-      .then((info) => setPlayUri(info.localUri ?? uri))
-      .catch(() => setPlayUri(uri));
-  }, [uri, id]);
-  // Create the player first, then load the file once its path is ready. Passing null at creation made it fail.
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Create the player first, with no file. The file is loaded below once its path is ready.
   const player = useVideoPlayer(null, (p) => {
     p.loop = false;
   });
-  useEffect(() => {
-    if (!playUri) return;
-    let cancelled = false;
-    (async () => {
-      let src = playUri;
-      // Folder videos are content:// links that the player can't open. Copy them into the app cache first.
-      if (playUri.startsWith('content:')) {
-        try {
-          const dest = new File(Paths.cache, 'tooliva-play.mp4');
-          if (dest.exists) dest.delete();
-          new File(playUri).copy(dest);
-          src = dest.uri;
-        } catch {}
-      }
-      if (cancelled) return;
-      player.replace(src);
-      if (t) player.currentTime = Number(t) || 0;
-      player.play();
-    })();
-    return () => { cancelled = true; };
-  }, [playUri, player]);
+
+  // Refs are declared right after the player so every function below can use them.
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const pendingSeek = useRef<number | null>(null);
 
   const [speedIndex, setSpeedIndex] = useState(1);
   const [locked, setLocked] = useState(false);
@@ -103,8 +82,6 @@ export default function Player() {
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTap = useRef<{ at: number; side: 'left' | 'right' } | null>(null);
   const dragStart = useRef({ time: 0, volume: 1, dx: 0 });
-  const playerRef = useRef(player);
-  playerRef.current = player;
   const nowRef = useRef(now);
   nowRef.current = now;
   const viewWRef = useRef(1);
@@ -114,14 +91,85 @@ export default function Player() {
   // Keeps the screen on while the video plays.
   useKeepAwake();
 
-  // Reads the current brightness. The screen only changes if the user swipes; on close, the phone's own brightness is restored.
+  // Shows a short message such as "+10s" or "Volume 60%", then hides it.
+  function showFlash(text: string) {
+    setFlash(text);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    flashTimer.current = setTimeout(() => setFlash(null), 900);
+  }
+
+  // Jumps to a position once the file is ready. If it isn't ready yet, the jump waits.
+  function seekWhenReady(seconds: number) {
+    if (!(seconds > 0)) return;
+    if (playerRef.current.status === 'readyToPlay') {
+      playerRef.current.currentTime = seconds;
+    } else {
+      pendingSeek.current = seconds;
+    }
+  }
+
+  // Step 1: work out the real file path. Phone-library videos come as content:// links.
   useEffect(() => {
-    Brightness.getBrightnessAsync().then((b) => {
-      brightRef.current = b;
-      setBrightness(b);
-    }).catch(() => {});
+    if (!uri) return;
+    if (uri.startsWith('file:') || !id) { setPlayUri(uri); return; }
+    MediaLibrary.getAssetInfoAsync(id)
+      .then((info) => setPlayUri(info.localUri ?? uri))
+      .catch(() => setPlayUri(uri));
+  }, [uri, id]);
+
+  // Step 2: load the file. content:// files are copied to one cache file per extension,
+  // which is overwritten each time so storage doesn't fill up.
+  useEffect(() => {
+    if (!playUri) return;
+    let cancelled = false;
+    setLoadError(null);
+    (async () => {
+      let src = playUri;
+      if (playUri.startsWith('content:')) {
+        try {
+          const ext = (name ?? '').split('.').pop()?.toLowerCase() || 'mp4';
+          const dest = new File(Paths.cache, `tooliva-play.${ext}`);
+          if (dest.exists) dest.delete();
+          new File(playUri).copy(dest);
+          src = dest.uri;
+        } catch {
+          if (!cancelled) setLoadError("Couldn't open this file from your phone.");
+          return;
+        }
+      }
+      if (cancelled) return;
+      player.replace(src);
+      player.play();
+    })();
+    return () => { cancelled = true; };
+  }, [playUri, player]);
+
+  // Step 3: when the file is ready, read its audio and subtitle tracks and apply any waiting jump.
+  // If the phone can't play the file, show a message.
+  useEffect(() => {
+    const sub = player.addListener('statusChange', ({ status }) => {
+      if (status === 'readyToPlay') {
+        const audio = (player.availableAudioTracks ?? []).map((a, i) => ({ id: a.id ?? `a${i}`, label: a.label || a.language || `Audio ${i + 1}` }));
+        const subs = (player.availableSubtitleTracks ?? []).map((s, i) => ({ id: s.id ?? `s${i}`, label: s.label || s.language || `Subtitle ${i + 1}` }));
+        setTrackInfo({ audio, subs });
+        if (pendingSeek.current !== null) {
+          player.currentTime = pendingSeek.current;
+          pendingSeek.current = null;
+        }
+      } else if (status === 'error') {
+        setLoadError("This video can't be played on this phone.");
+      }
+    });
+    return () => sub.remove();
+  }, [player]);
+
+  // Removes the cache copy when the player closes.
+  useEffect(() => {
     return () => {
-      if (brightnessChanged.current) Brightness.restoreSystemBrightnessAsync().catch(() => {});
+      try {
+        const cached = new File(Paths.cache, 'tooliva-play.mp4');
+        if (cached.exists) cached.delete();
+      } catch {}
     };
   }, []);
 
@@ -145,21 +193,19 @@ export default function Player() {
       .catch(() => setQueue([]));
   }, [sheet, uri]);
 
-  // Shows a short message such as "+10s" or "Volume 60%", then hides it.
-  function showFlash(text: string) {
-    setFlash(text);
-    if (flashTimer.current) clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(null), 900);
-  }
-
   // Resume: start where the user stopped last time, unless a start time was given.
   useEffect(() => {
     if (!uri || t) return;
     AsyncStorage.getItem(POS_KEY + uri).then((raw) => {
       const saved = raw ? Number(raw) : 0;
-      if (saved > 5) playerRef.current.currentTime = saved;
+      if (saved > 5) seekWhenReady(saved);
     }).catch(() => {});
   }, [uri, t]);
+
+  // A start time given in the link is applied once the file is ready.
+  useEffect(() => {
+    if (t) seekWhenReady(Number(t) || 0);
+  }, [t]);
 
   // Save the position every 5 seconds, and clear it once the video is nearly finished.
   useEffect(() => {
@@ -184,6 +230,42 @@ export default function Player() {
   }, [player, repeat]);
 
   useEffect(() => { player.loop = repeat; }, [player, repeat]);
+
+  // Keeps the time, length and play state on screen up to date.
+  useEffect(() => {
+    const id = setInterval(() => {
+      setNow({ time: player.currentTime, duration: player.duration, playing: player.playing });
+    }, 250);
+    return () => clearInterval(id);
+  }, [player]);
+
+  // Hides the controls after a short pause while the video plays.
+  useEffect(() => {
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    if (showControls && now.playing && !sheet) {
+      hideTimer.current = setTimeout(() => setShowControls(false), 3500);
+    }
+    return () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
+  }, [showControls, now.playing, sheet]);
+
+  // Keeps the phone's own brightness available, and restores it when the player closes.
+  useEffect(() => {
+    Brightness.getBrightnessAsync().then((b) => {
+      brightRef.current = b;
+      setBrightness(b);
+    }).catch(() => {});
+    return () => {
+      if (brightnessChanged.current) Brightness.restoreSystemBrightnessAsync().catch(() => {});
+    };
+  }, []);
+
+  // Opens in landscape, and gives the rotation back when the player closes.
+  useEffect(() => {
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    return () => {
+      ScreenOrientation.unlockAsync().catch(() => {});
+    };
+  }, []);
 
   const gestures = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => false,
@@ -239,49 +321,13 @@ export default function Player() {
     tapTimer.current = setTimeout(() => setShowControls((v) => !v), DOUBLE_TAP_MS);
   }
 
-  // Opens in landscape, and gives the rotation back when the player closes.
-  useEffect(() => {
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    return () => {
-      ScreenOrientation.unlockAsync().catch(() => {});
-    };
-  }, []);
-
-  // Keeps the time, length and play state on screen up to date.
-  useEffect(() => {
-    const id = setInterval(() => {
-      setNow({ time: player.currentTime, duration: player.duration, playing: player.playing });
-    }, 250);
-    return () => clearInterval(id);
-  }, [player]);
-
-  // Reads the audio and subtitle tracks the file has. Files without them show an empty list.
-  useEffect(() => {
-    const audio = (player.availableAudioTracks ?? []).map((a, i) => ({ id: a.id ?? `a${i}`, label: a.label || a.language || `Audio ${i + 1}` }));
-    const subs = (player.availableSubtitleTracks ?? []).map((s, i) => ({ id: s.id ?? `s${i}`, label: s.label || s.language || `Subtitle ${i + 1}` }));
-    setTrackInfo({ audio, subs });
-  }, [player]);
-
-  // Hides the controls after a short pause while the video plays.
-  useEffect(() => {
-    if (hideTimer.current) clearTimeout(hideTimer.current);
-    if (showControls && now.playing && !sheet) {
-      hideTimer.current = setTimeout(() => setShowControls(false), 3500);
-    }
-    return () => { if (hideTimer.current) clearTimeout(hideTimer.current); };
-  }, [showControls, now.playing, sheet]);
-
-  function cycleSpeed() {
-    setSpeedIndex((i) => {
-      const next = (i + 1) % SPEEDS.length;
-      player.playbackRate = SPEEDS[next];
-      return next;
-    });
-  }
-
   function pickSpeed(i: number) {
     setSpeedIndex(i);
     player.playbackRate = SPEEDS[i];
+  }
+
+  function cycleSpeed() {
+    pickSpeed((speedIndex + 1) % SPEEDS.length);
   }
 
   function toggleRotate() {
@@ -353,6 +399,11 @@ export default function Player() {
       {flash && (
         <View style={styles.flash} pointerEvents="none">
           <Text style={styles.flashText}>{flash}</Text>
+        </View>
+      )}
+      {loadError && (
+        <View style={styles.endBox} pointerEvents="none">
+          <Text style={styles.endText}>{loadError}</Text>
         </View>
       )}
       {ended && (
