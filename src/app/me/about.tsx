@@ -9,7 +9,7 @@ import { colors } from '../../lib/theme';
 
 const FAQ = [
   { q: 'Do you host or stream films?', a: 'No. MusePlay is a discovery guide only. When you tap Watch or Download, we send you to the licensed third-party service that carries the title.' },
-  { q: 'How long do watch links last?', a: 'Outbound watch and download handoff links stay active for 30 minutes before refreshing automatically.' },
+  { q: 'How long do watch links last?', a: 'Watch links stay active for one hour from first use. Download links are saved to your MusePlay folder.' },
   { q: 'Can I submit a title?', a: 'Yes. Anyone with an account can suggest a film or series with licensed watch links for editorial review.' },
 ];
 

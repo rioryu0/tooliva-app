@@ -1,6 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import { Directory, File } from 'expo-file-system';
-import { getReceiveDir } from './received';
+import { getMusePlayDir } from './downloads';
 import { isVideoName } from './share';
 import * as MediaLibrary from 'expo-media-library';
 import type { LocalVideo } from './format';
@@ -47,15 +47,25 @@ export async function withSize(item: LocalVideo): Promise<LocalVideo> {
   }
 }
 
-/** Videos inside the folder the user picked for MusePlay. Files moved there show up here, even if the phone has not indexed them. */
+/** Collects every video under a folder, including title and season subfolders. */
+function collectVideos(dir: Directory, out: File[]) {
+  for (const entry of dir.list()) {
+    if (entry instanceof File) {
+      if (isVideoName(entry.name)) out.push(entry);
+    } else if (entry instanceof Directory) {
+      collectVideos(entry, out);
+    }
+  }
+}
+
+/** Videos the app has downloaded: everything inside MusePlay/d, in title and season folders. */
 export async function listFolderVideos(): Promise<LocalVideo[]> {
-  const uri = await getReceiveDir();
-  if (!uri) return [];
+  const root = await getMusePlayDir();
+  if (!root) return [];
   try {
-    const entries = new Directory(uri).list();
-    return entries
-      .filter((e): e is File => e instanceof File && isVideoName(e.name))
-      .map((f) => ({ id: `folder:${f.uri}`, filename: f.name, uri: f.uri, creationTime: f.modificationTime ?? 0, size: f.size ?? null, duration: 0 }));
+    const files: File[] = [];
+    collectVideos(new Directory(root, 'd'), files);
+    return files.map((f) => ({ id: `folder:${f.uri}`, filename: f.name, uri: f.uri, creationTime: f.modificationTime ?? 0, size: f.size ?? null, duration: 0 }));
   } catch {
     return [];
   }

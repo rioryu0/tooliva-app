@@ -86,7 +86,7 @@ export default function Receive() {
       let dir = await getReceiveDir();
       if (!dir) {
         dir = await pickReceiveDir();
-        if (!dir) { if (alive) setStatus('Choose a folder to save videos to, then open Receive again.'); return; }
+        if (!dir) { if (alive) setStatus('Could not open the MusePlay received folder. Try again.'); return; }
       }
       if (!alive) return;
       folderRef.current = dir;

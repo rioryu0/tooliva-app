@@ -58,9 +58,9 @@ export default function Leave() {
           <Text style={styles.cardTitle}>{title}</Text>
           {ep ? <Text style={styles.epText}>{ep}</Text> : null}
           <Text style={styles.body}>
-            {kind === 'download' ? 'This opens the download page' : 'This opens the licensed page'} on {provider} in a Chrome window. MusePlay doesn't host, stream or download any video.
+            {kind === 'download' ? 'This opens the download page' : 'This opens the licensed page'} on {provider} in a Chrome window. MusePlay doesn't host or stream any video.
           </Text>
-          {kind === 'download' ? <Text style={styles.body}>Downloads are provided by each service in its own app.</Text> : null}
+          {kind === 'download' ? <Text style={styles.body}>Licensed downloads are saved to the MusePlay folder on this phone.</Text> : null}
         </View>
 
         <Pressable onPress={go} disabled={!ready || opening} accessibilityRole="button" style={[styles.primary, (!ready || opening) && { opacity: 0.6 }]}>

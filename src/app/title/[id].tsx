@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Image, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/Text';
 
 import { MaterialIcons } from '@expo/vector-icons';
@@ -14,6 +14,8 @@ import { fetchPopular, fetchProviders, fetchTitle } from '../../lib/titles';
 import { fetchEpisodes, type Episode } from '../../lib/episodes';
 import { addToHistory, toggleInList, readList } from '../../lib/store';
 import { DOWNLOAD_NOTE } from '../../lib/legal';
+import { getSignedLink } from '../../lib/leave';
+import { downloadToFolder, getMusePlayDir } from '../../lib/downloads';
 import { SITE_URL } from '../../lib/config';
 import { colors } from '../../lib/theme';
 import type { CastMember, Provider, Title } from '../../lib/types';
@@ -29,6 +31,7 @@ export default function TitlePage() {
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<'watch' | 'download' | null>(null);
   const [epSheet, setEpSheet] = useState<Episode | null>(null);
+  const [dl, setDl] = useState<{ label: string; fraction: number } | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const headerOpacity = scrollY.interpolate({ inputRange: [120, 220], outputRange: [0, 1], extrapolate: 'clamp' });
   const fade = useRef(new Animated.Value(0)).current;
@@ -78,7 +81,34 @@ export default function TitlePage() {
     Share.share({ message: `${title.name} on MusePlay: ${SITE_URL}/title/${title.id}` }).catch(() => {});
   }
 
-  // The website's leaving page makes the link, which expires after 30 minutes.
+  // Downloads save to the automatic MusePlay folder on this phone.
+  async function startDownload(it: SheetItem) {
+    if (!title || it.kind !== 'download') return;
+    const root = await getMusePlayDir();
+    if (!root) {
+      Alert.alert('Download unavailable', 'The MusePlay download folder could not be opened. Try again.');
+      return;
+    }
+    const season = it.episodeLabel?.match(/^S(\d+)/)?.[1];
+    setDl({ label: `Preparing ${it.name}…`, fraction: 0 });
+    try {
+      const url = await getSignedLink({ titleId: title.id, providerId: it.providerId, kind: 'download', episodeId: it.episodeId });
+      await downloadToFolder({
+        url,
+        title: title.name,
+        season: season ? Number(season) : undefined,
+        fileName: it.episodeLabel ? `${title.name} ${it.episodeLabel}.mp4` : `${title.name}.mp4`,
+        onProgress: (f) => setDl({ label: `Downloading ${Math.round(f * 100)}%`, fraction: f }),
+      });
+      setDl(null);
+      Alert.alert('Saved', 'The file is in your MusePlay folder.');
+    } catch (e) {
+      setDl(null);
+      Alert.alert('Download failed', e instanceof Error ? e.message : 'Please try again.');
+    }
+  }
+
+  // The website's leaving page makes the link, which expires one hour after first use.
   function episodeItems(ep: Episode): SheetItem[] {
     const label = `S${ep.season} E${ep.episode}${ep.name ? ` · ${ep.name}` : ''}`;
     return ep.links.flatMap((l) => {
@@ -188,19 +218,27 @@ export default function TitlePage() {
             )}
           </View>
         )}
+        {dl && (
+          <View style={{ gap: 6 }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)', overflow: 'hidden' }}>
+              <View style={{ height: 6, width: `${Math.round(dl.fraction * 100)}%`, backgroundColor: colors.accent }} />
+            </View>
+            <Text style={{ color: colors.muted, fontSize: 13 }}>{dl.label}</Text>
+          </View>
+        )}
         <ServiceSheet
           visible={epSheet !== null}
           heading={epSheet ? `Episode ${epSheet.episode}${epSheet.name ? ` · ${epSheet.name}` : ''}` : ''}
           items={epSheet ? episodeItems(epSheet) : []}
           onClose={() => setEpSheet(null)}
-          onPick={(it) => router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, e: it.episodeId ?? '', title: title!.name, provider: it.name, ep: it.episodeLabel ?? '' } })}
+          onPick={(it) => it.kind === 'download' ? startDownload(it) : router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, e: it.episodeId ?? '', title: title!.name, provider: it.name, ep: it.episodeLabel ?? '' } })}
         />
         <ServiceSheet
           visible={sheet !== null}
           heading={sheet === 'download' ? 'Download from' : 'Watch from'}
           items={sheet ? sheetItems(sheet) : []}
           onClose={() => setSheet(null)}
-          onPick={(it) => router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, title: title!.name, provider: it.name } })}
+          onPick={(it) => it.kind === 'download' ? startDownload(it) : router.push({ pathname: '/leave', params: { id: title!.id, p: String(it.providerId), k: it.kind, title: title!.name, provider: it.name } })}
         />
         {title.kind === 'tv' && <Episodes titleId={title.id} onOpen={setEpSheet} />}
         {providers.length > 0 && <Text style={styles.note}>{DOWNLOAD_NOTE}</Text>}

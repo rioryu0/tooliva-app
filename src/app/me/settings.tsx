@@ -11,7 +11,7 @@ import { colors } from '../../lib/theme';
 import { supabase } from '../../lib/supabase';
 import { signOut } from '../../lib/auth';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getReceiveDir, pickReceiveDir, folderName } from '../../lib/received';
+import { getReceiveDir, folderName } from '../../lib/received';
 import { requestNotifications } from '../../lib/notify';
 import { HAPTICS_KEY } from '../../lib/haptics';
 import { writeList } from '../../lib/store';
@@ -74,11 +74,6 @@ export default function Settings() {
     setCleared(true);
   }
 
-  async function chooseFolder() {
-    const uri = await pickReceiveDir();
-    if (uri) setReceiveDirState(uri);
-  }
-
   const switchColors = { trackColor: { false: colors.cardHighest, true: colors.accent }, thumbColor: colors.text };
 
   return (
@@ -128,13 +123,20 @@ export default function Settings() {
         <View style={{ gap: 10 }}>
           <Text style={ui.label}>Videos you receive</Text>
           <View style={ui.card}>
-            <Pressable style={[ui.row, { borderBottomWidth: 0 }]} onPress={chooseFolder} accessibilityRole="button">
+            <View style={[ui.row, { borderBottomWidth: 0 }]}>
               <Text style={ui.rowText}>Save to</Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={ui.rowMuted}>{receiveDir ? folderName(receiveDir) : 'Choose a folder'}</Text>
-                <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
-              </View>
-            </Pressable>
+              <Text style={ui.rowMuted}>{receiveDir ? `MusePlay / ${folderName(receiveDir)}` : 'Set up the download folder first'}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <Text style={ui.label}>Downloads</Text>
+          <View style={ui.card}>
+            <View style={[ui.row, { borderBottomWidth: 0 }]}>
+              <Text style={ui.rowText}>Download folder</Text>
+              <Text style={ui.rowMuted}>Automatic</Text>
+            </View>
           </View>
         </View>
 

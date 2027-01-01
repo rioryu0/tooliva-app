@@ -10,7 +10,8 @@ import { getFreeDiskStorageAsync, getTotalDiskCapacityAsync } from 'expo-file-sy
 import { router, useFocusEffect } from 'expo-router';
 import { Grid } from '../../components/Grid';
 import { listFolderVideos, withSize } from '../../lib/local';
-import { getReceiveDir, folderName, pickReceiveDir } from '../../lib/received';
+import { folderName } from '../../lib/received';
+import { getMusePlayDir } from '../../lib/downloads';
 import { AdBanner } from '../../components/AdBanner';
 import { fetchForYou } from '../../lib/titles';
 import { formatSize, sortVideos, type LocalVideo, type SortKey } from '../../lib/format';
@@ -37,7 +38,7 @@ export default function Downloads() {
   const [forYou, setForYou] = useState<Title[]>([]);
 
   const load = useCallback(async () => {
-    const dir = await getReceiveDir();
+    const dir = await getMusePlayDir();
     setFolder(dir);
     if (!dir) { setVideos([]); return; }
     setVideos(await listFolderVideos());
@@ -52,8 +53,7 @@ export default function Downloads() {
   }, []);
 
   async function chooseFolder() {
-    const uri = await pickReceiveDir();
-    if (uri) await load();
+    await load();
   }
 
   const loadForYou = useCallback(() => { fetchForYou(9).then(setForYou).catch(() => {}); }, []);
@@ -115,7 +115,7 @@ export default function Downloads() {
       {/* Phone storage, read from the device. */}
       <View style={styles.storage}>
         <View style={styles.countRow}>
-          <Text style={styles.countLabel}>{folder ? `Downloaded · ${videos?.length ?? 0} videos in ${folderName(folder)}` : 'Downloaded · no folder chosen'}</Text>
+          <Text style={styles.countLabel}>{folder ? `Downloaded · ${videos?.length ?? 0} videos in ${folderName(folder)}` : 'Downloaded · MusePlay folder'}</Text>
           <Text style={styles.mono}>{space ? `${((space.free) / GB).toFixed(1)} GB available` : '…'}</Text>
         </View>
         <View style={styles.bar}>
